@@ -1,6 +1,7 @@
 
 /* =====================================================
    COSMOS - CERTIFICATE GENERATION
+   DISCOVER IS NOT REQUIRED
    ===================================================== */
 
 document.addEventListener("DOMContentLoaded", initializeCertificate);
@@ -30,10 +31,7 @@ async function initializeCertificate() {
         // STUDENT LOGIN CHECK
 
         if (typeof requireCosmosStudent === "function") {
-
-            const allowed = await Promise.resolve(
-                requireCosmosStudent()
-            );
+            const allowed = await Promise.resolve(requireCosmosStudent());
 
             if (allowed === false) {
                 loading.style.display = "none";
@@ -77,8 +75,8 @@ async function initializeCertificate() {
         }
 
 
-        // REQUIRED JOURNEY STAGES
-        // DISCOVER IS NOT REQUIRED
+        // REQUIRED STAGES
+        // DISCOVER IS NOT INCLUDED
 
         const stages = [
             {
@@ -104,12 +102,7 @@ async function initializeCertificate() {
         ];
 
         const missing = stages.find(stage =>
-            !isStageDone(
-                stage.key,
-                journey,
-                test,
-                career
-            )
+            !isStageDone(stage.key, journey, test, career)
         );
 
         if (missing) {
@@ -203,7 +196,7 @@ async function initializeCertificate() {
         };
 
 
-        // DISPLAY CERTIFICATE DETAILS
+        // DISPLAY CERTIFICATE
 
         setText("studentName", studentName);
         setText("certificateDepartment", department);
@@ -221,20 +214,16 @@ async function initializeCertificate() {
         );
 
 
-        // SAVE CERTIFICATE LOCALLY
+        // SAVE CERTIFICATE DETAILS
 
         try {
-
             localStorage.setItem(
                 "cosmos_certificate",
                 JSON.stringify(certificate)
             );
 
             if (typeof saveCosmosSession === "function") {
-                saveCosmosSession(
-                    "cosmos_certificate",
-                    certificate
-                );
+                saveCosmosSession("cosmos_certificate", certificate);
             }
 
         } catch (error) {
@@ -245,7 +234,6 @@ async function initializeCertificate() {
         // COMPLETE CERTIFICATE JOURNEY
 
         try {
-
             if (typeof completeCertificateJourney === "function") {
                 completeCertificateJourney();
             }
@@ -253,6 +241,12 @@ async function initializeCertificate() {
             if (typeof completeJourneyStep === "function") {
                 completeJourneyStep("certificate");
             }
+
+            // Preserve certificate details if another function overwrites the key.
+            localStorage.setItem(
+                "cosmos_certificate",
+                JSON.stringify(certificate)
+            );
 
         } catch (error) {
             console.warn("Certificate journey update failed:", error);
@@ -279,7 +273,7 @@ async function initializeCertificate() {
         }
 
 
-        // SHOW CERTIFICATE BEFORE DATABASE SAVE
+        // DISPLAY CERTIFICATE
 
         loading.style.display = "none";
         notEligible.style.display = "none";
@@ -322,13 +316,10 @@ function readValue(key) {
     } catch (error) {}
 
     for (const storage of storages) {
-
         try {
-
             const value = storage.getItem(key);
 
             if (value !== null) {
-
                 try {
                     return JSON.parse(value);
                 } catch (error) {
@@ -380,7 +371,6 @@ function isStageDone(key, journey, test, career) {
     }
 
     const flags = {
-
         assessment: [
             "cosmos_assessment",
             "cosmos_assessment_completed"
@@ -402,7 +392,6 @@ function isStageDone(key, journey, test, career) {
     };
 
     for (const flag of flags[key] || []) {
-
         if (isDone(readValue(flag))) {
             return true;
         }
@@ -429,9 +418,7 @@ function isStageDone(key, journey, test, career) {
         }
 
         if (typeof getCosmosSession === "function") {
-
             try {
-
                 const savedResume = getCosmosSession("cosmos_resume");
 
                 if (savedResume) {
@@ -457,7 +444,6 @@ function isStageDone(key, journey, test, career) {
     // CAREER CHECK
 
     if (key === "career") {
-
         return Boolean(
             career &&
             typeof career === "object" &&
@@ -488,9 +474,7 @@ function isStageDone(key, journey, test, career) {
 function getSavedTest() {
 
     if (typeof getCosmosSession === "function") {
-
         try {
-
             const result = getCosmosSession("cosmos_test");
 
             if (result && typeof result === "object") {
@@ -510,7 +494,6 @@ function getSavedTest() {
     ];
 
     for (const key of keys) {
-
         const result = readValue(key);
 
         if (result && typeof result === "object") {
@@ -546,7 +529,6 @@ function getPercentage(test) {
         const value = test[field];
 
         if (value !== undefined && value !== null && value !== "") {
-
             const number = Number(value);
 
             if (Number.isFinite(number)) {
@@ -592,9 +574,7 @@ function getPercentage(test) {
 function getSavedCareer() {
 
     if (typeof getCosmosSession === "function") {
-
         try {
-
             const result = getCosmosSession("cosmos_career");
 
             if (result && typeof result === "object") {
@@ -621,9 +601,7 @@ function getSavedCareer() {
 function getSavedCertificate() {
 
     if (typeof getCosmosSession === "function") {
-
         try {
-
             const result = getCosmosSession("cosmos_certificate");
 
             if (result && typeof result === "object") {
@@ -655,17 +633,9 @@ function showMessage(messageText, url, buttonText) {
     const certificateArea = document.getElementById("certificateArea");
     const link = document.getElementById("nextStepButton");
 
-    if (loading) {
-        loading.style.display = "none";
-    }
-
-    if (certificateArea) {
-        certificateArea.style.display = "none";
-    }
-
-    if (notEligible) {
-        notEligible.style.display = "block";
-    }
+    if (loading) loading.style.display = "none";
+    if (certificateArea) certificateArea.style.display = "none";
+    if (notEligible) notEligible.style.display = "block";
 
     if (message) {
         message.textContent = messageText;
@@ -764,9 +734,7 @@ async function downloadCertificate() {
     try {
 
         const options = {
-
             margin: 6,
-
             filename: filename,
 
             image: {
@@ -795,7 +763,6 @@ async function downloadCertificate() {
     } catch (error) {
 
         console.error("PDF download error:", error);
-
         alert("Unable to download certificate. Please try again.");
 
     } finally {
