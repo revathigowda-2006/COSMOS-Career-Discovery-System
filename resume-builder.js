@@ -1,36 +1,38 @@
+
 document.addEventListener("DOMContentLoaded", initializeResumeBuilder);
 
 function initializeResumeBuilder() {
-    if (typeof requireCosmosStudent === "function" && !requireCosmosStudent()) return;
 
-    const saved = readResumeData();
-    const user = typeof getCurrentCosmosUser === "function" ? getCurrentCosmosUser() : null;
-    const message = document.getElementById("builderMessage");
-
-    if ((!saved || typeof saved !== "object") && message) {
-        message.textContent = "Analyze your resume first. Your saved analysis will appear here.";
+    if (typeof requireCosmosStudent === "function" && !requireCosmosStudent()) {
+        return;
     }
 
-    setField("fullName", saved?.name || user?.full_name || user?.fullName || "");
-    setField("headline", saved?.career || "");
-    setField("email", saved?.email || user?.email || "");
-    setField("phone", saved?.phone || "");
-    setField("location", saved?.location || "");
-    setField("summary", saved?.analysis || "");
-    setField("education", saved?.education || "");
-    setField(
+    // Clear all resume fields.
+    const fields = [
+        "fullName",
+        "headline",
+        "email",
+        "phone",
+        "location",
+        "summary",
+        "education",
         "skills",
-        Array.isArray(saved?.skills)
-            ? saved.skills.join(", ")
-            : (saved?.skills || "")
-    );
-    setField("experience", saved?.experience || "");
-    setField("projects", saved?.projects || "");
-    setField("certifications", saved?.certifications || "");
+        "experience",
+        "projects",
+        "certifications",
+        "signatureName"
+    ];
 
-    // Keep the signature field empty unless the user enters a name.
-    setField("signatureName", saved?.signatureName || "");
+    fields.forEach(id => setField(id, ""));
 
+    // Do not display automatic COSMOS analysis messages.
+    const message = document.getElementById("builderMessage");
+
+    if (message) {
+        message.textContent = "";
+    }
+
+    // Update preview whenever the user enters information.
     document
         .querySelectorAll(".builder-panel input, .builder-panel textarea")
         .forEach(field => {
@@ -48,47 +50,46 @@ function initializeResumeBuilder() {
     renderResumePreview();
 }
 
-function readResumeData() {
-    if (typeof getCosmosSession === "function") {
-        try {
-            const sessionValue = getCosmosSession("cosmos_resume");
-            if (sessionValue && typeof sessionValue === "object") {
-                return sessionValue;
-            }
-        } catch (error) {
-            console.warn("Could not read resume session:", error);
-        }
-    }
 
-    try {
-        const raw = localStorage.getItem("cosmos_resume");
-        return raw ? JSON.parse(raw) : null;
-    } catch (error) {
-        console.warn("Could not read saved resume:", error);
-        return null;
-    }
-}
-
+// Set input field values.
 function setField(id, value) {
     const field = document.getElementById(id);
-    if (field) field.value = value || "";
+
+    if (field) {
+        field.value = value || "";
+    }
 }
 
+
+// Get user-entered values.
 function fieldValue(id) {
     return document.getElementById(id)?.value.trim() || "";
 }
 
+
+// Update resume preview text.
 function setPreview(id, value) {
     const element = document.getElementById(id);
-    if (element) element.textContent = value || "";
+
+    if (element) {
+        element.textContent = value || "";
+    }
 }
 
+
+// Show or hide empty resume sections.
 function toggleSection(id, hasContent) {
     const section = document.getElementById(id);
-    if (section) section.hidden = !hasContent;
+
+    if (section) {
+        section.hidden = !hasContent;
+    }
 }
 
+
+// Generate live resume preview.
 function renderResumePreview() {
+
     const name = fieldValue("fullName") || "Your Name";
     const headline = fieldValue("headline");
 
@@ -133,18 +134,26 @@ function renderResumePreview() {
     const skillList = document.getElementById("previewSkills");
 
     if (skillList) {
+
         skillList.replaceChildren();
 
         skills.forEach(skill => {
+
             const chip = document.createElement("span");
+
             chip.className = "preview-skill";
             chip.textContent = skill;
+
             skillList.appendChild(chip);
+
         });
     }
 }
 
+
+// Download resume as PDF using browser print.
 async function downloadResumePdf() {
+
     const preview = document.getElementById("resumePreview");
     const button = document.getElementById("downloadResumeButton");
     const message = document.getElementById("builderMessage");
@@ -152,7 +161,9 @@ async function downloadResumePdf() {
     if (!preview) return;
 
     const printStyle = document.createElement("style");
+
     printStyle.id = "cosmosResumePrintStyle";
+
     printStyle.textContent = `
         @page {
             size: A4 portrait;
@@ -160,6 +171,7 @@ async function downloadResumePdf() {
         }
 
         @media print {
+
             html,
             body {
                 width: auto !important;
@@ -174,7 +186,7 @@ async function downloadResumePdf() {
                 visibility: hidden !important;
             }
 
-            .main-header,
+            .site-header,
             .builder-intro,
             .builder-panel {
                 display: none !important;
@@ -227,15 +239,19 @@ async function downloadResumePdf() {
     }
 
     const cleanup = () => printStyle.remove();
+
     window.addEventListener("afterprint", cleanup, { once: true });
 
     try {
+
         if (document.fonts?.ready) {
             await document.fonts.ready;
         }
 
         window.print();
+
     } catch (error) {
+
         console.error("Resume print failed:", error);
 
         if (message) {
@@ -244,13 +260,19 @@ async function downloadResumePdf() {
         }
 
         cleanup();
+
     } finally {
+
         if (button) button.blur();
+
         setTimeout(cleanup, 1500);
     }
 }
 
+
+// Open LinkedIn job search.
 function openLinkedInJobs() {
+
     const keywords = fieldValue("headline") || "jobs";
 
     const url =
