@@ -5,9 +5,9 @@
    ========================================================= */
 
 
-/* =========================================================
+/* =====================================================
    CAREER ASSESSMENT
-   ========================================================= */
+   ===================================================== */
 
 function completeAssessmentJourney() {
     localStorage.setItem("cosmos_assessment_completed", "completed");
@@ -15,9 +15,9 @@ function completeAssessmentJourney() {
 }
 
 
-/* =========================================================
+/* =====================================================
    DISCOVER
-   ========================================================= */
+   ===================================================== */
 
 function completeDiscoverJourney() {
     localStorage.setItem("cosmos_discover_completed", "completed");
@@ -25,9 +25,9 @@ function completeDiscoverJourney() {
 }
 
 
-/* =========================================================
-   RESUME ANALYSIS
-   ========================================================= */
+/* =====================================================
+   RESUME BUILDER
+   ===================================================== */
 
 function completeResumeJourney() {
     localStorage.setItem("cosmos_resume_completed", "completed");
@@ -35,44 +35,37 @@ function completeResumeJourney() {
 }
 
 
-/* =========================================================
+/* =====================================================
    TECHNICAL TEST
-   ========================================================= */
+   ===================================================== */
 
 function completeTestJourney() {
     localStorage.setItem("cosmos_test_completed", "completed");
     localStorage.setItem("cosmos_test_status", "completed");
-
-    // Preserve the original technical test result.
 }
 
 
-/* =========================================================
+/* =====================================================
    CAREER RECOMMENDATION
-   ========================================================= */
+   ===================================================== */
 
 function completeCareerJourney() {
     localStorage.setItem("cosmos_career_completed", "completed");
-
-    // Preserve the original career recommendation.
 }
 
 
-/* =========================================================
+/* =====================================================
    CERTIFICATE
-   ========================================================= */
+   ===================================================== */
 
 function completeCertificateJourney() {
-    // Do not overwrite cosmos_certificate.
-    // Preserve the actual certificate details.
     localStorage.setItem("cosmos_certificate_completed", "completed");
 }
 
 
-/* =========================================================
+/* =====================================================
    READ STORED VALUE
-   Supports JSON and plain text.
-   ========================================================= */
+   ===================================================== */
 
 function getJourneyStoredValue(key) {
     try {
@@ -84,7 +77,7 @@ function getJourneyStoredValue(key) {
 
         try {
             return JSON.parse(value);
-        } catch (error) {
+        } catch {
             return value;
         }
 
@@ -95,9 +88,9 @@ function getJourneyStoredValue(key) {
 }
 
 
-/* =========================================================
+/* =====================================================
    CHECK COMPLETION VALUE
-   ========================================================= */
+   ===================================================== */
 
 function isJourneyCompleted(value) {
     return (
@@ -118,9 +111,9 @@ function isJourneyCompleted(value) {
 }
 
 
-/* =========================================================
+/* =====================================================
    GET JOURNEY COMPLETION STATUS
-   ========================================================= */
+   ===================================================== */
 
 function getJourneyStatus() {
 
@@ -128,58 +121,67 @@ function getJourneyStatus() {
 
     const resumeResult = getJourneyStoredValue("cosmos_resume");
 
-
-    // ASSESSMENT STATUS
+    /* ASSESSMENT */
 
     const assessmentCompleted =
         isJourneyCompleted(getJourneyStoredValue("cosmos_assessment")) ||
         isJourneyCompleted(getJourneyStoredValue("cosmos_assessment_completed"));
 
-
-    // DISCOVER STATUS
-    // Kept for the Discover journey only.
+    /* DISCOVER */
 
     const discoverCompleted =
         isJourneyCompleted(getJourneyStoredValue("cosmos_discover")) ||
         isJourneyCompleted(getJourneyStoredValue("cosmos_discover_completed"));
 
-
-    // RESUME ANALYSIS STATUS
+    /* RESUME BUILDER */
 
     let resumeCompleted =
         isJourneyCompleted(getJourneyStoredValue("cosmos_resume_status")) ||
-        isJourneyCompleted(getJourneyStoredValue("cosmos_resume_completed")) ||
-        isJourneyCompleted(resumeResult);
+        isJourneyCompleted(getJourneyStoredValue("cosmos_resume_completed"));
 
-    if (!resumeCompleted && resumeResult && typeof resumeResult === "object") {
-        resumeCompleted = (
-            resumeResult.analysis != null ||
-            resumeResult.analyzedAt != null ||
-            resumeResult.career != null ||
-            resumeResult.skills != null
+    if (
+        !resumeCompleted &&
+        resumeResult &&
+        typeof resumeResult === "object"
+    ) {
+        resumeCompleted = Boolean(
+            resumeResult.name ||
+            resumeResult.resumeName
         );
     }
 
-
-    // BACKWARD COMPATIBILITY FOR RESUME SESSION
-
-    if (!resumeCompleted && typeof getCosmosSession === "function") {
+    if (
+        !resumeCompleted &&
+        typeof getCosmosSession === "function"
+    ) {
         try {
             const savedResume = getCosmosSession("cosmos_resume");
-            resumeCompleted = Boolean(savedResume);
+
+            resumeCompleted = Boolean(
+                savedResume &&
+                typeof savedResume === "object" &&
+                (
+                    savedResume.name ||
+                    savedResume.resumeName
+                )
+            );
+
         } catch (error) {
             console.warn("COSMOS resume session read error:", error);
         }
     }
 
-
-    // TECHNICAL TEST STATUS
+    /* TECHNICAL TEST */
 
     let testCompleted =
         isJourneyCompleted(getJourneyStoredValue("cosmos_test_completed")) ||
         isJourneyCompleted(getJourneyStoredValue("cosmos_test_status"));
 
-    if (!testCompleted && testResult && typeof testResult === "object") {
+    if (
+        !testCompleted &&
+        testResult &&
+        typeof testResult === "object"
+    ) {
         testCompleted = (
             testResult.score !== undefined ||
             testResult.percentage !== undefined ||
@@ -188,8 +190,7 @@ function getJourneyStatus() {
         );
     }
 
-
-    // CAREER RECOMMENDATION STATUS
+    /* CAREER RECOMMENDATION */
 
     const careerResult = getJourneyStoredValue("cosmos_career");
 
@@ -207,15 +208,13 @@ function getJourneyStatus() {
             )
         );
 
-
-    // CERTIFICATE STATUS
+    /* CERTIFICATE */
 
     const certificateCompleted =
-        isJourneyCompleted(getJourneyStoredValue("cosmos_certificate_completed")) ||
-        isJourneyCompleted(getJourneyStoredValue("cosmos_certificate"));
+        isJourneyCompleted(getJourneyStoredValue("cosmos_certificate")) ||
+        isJourneyCompleted(getJourneyStoredValue("cosmos_certificate_completed"));
 
-
-    // RETURN ALL JOURNEY STATUSES
+    /* RETURN STATUS */
 
     return {
         assessment: assessmentCompleted,
