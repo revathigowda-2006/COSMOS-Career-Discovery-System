@@ -4,143 +4,100 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Create Your Resume | COSMOS</title>
+
+    <title>Resume Builder | COSMOS</title>
 
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/resume-builder.css">
+
+    <style>
+        .resume-preview-header {
+            background: #eaf4f7;
+            padding: 25px;
+            border-radius: 10px;
+        }
+    </style>
 </head>
 
 <body class="resume-builder-page">
 
-<header class="site-header">
-    <div class="header-container">
+<header class="main-header">
+    <a href="dashboard.html" class="brand">
+        <div class="brand-symbol">✦</div>
+        <div class="brand-name">
+            <strong>COSMOS</strong>
+            <span>CAREER INTELLIGENCE</span>
+        </div>
+    </a>
 
-        <a href="index.html" class="brand">
-            <div class="brand-symbol">✦</div>
-            <div class="brand-text">
-                <strong>COSMOS</strong>
-                <span>CAREER INTELLIGENCE</span>
-            </div>
-        </a>
-
-        <a href="dashboard.html">← Dashboard</a>
-
-    </div>
+    <a href="dashboard.html" class="back-home">← Dashboard</a>
 </header>
 
 <main class="builder-layout">
 
     <section class="builder-intro">
         <span class="page-label">RESUME BUILDER</span>
-
-        <h1>Create your resume</h1>
-
-        <p>
-            Enter your personal and professional details
-            to create your professional resume.
-        </p>
-
+        <h1>Create Your Professional Resume</h1>
+        <p>Enter your details to create your professional resume.</p>
         <p id="builderMessage" class="builder-message" role="status"></p>
     </section>
 
     <div class="builder-columns">
 
-        <!-- RESUME INPUT FORM -->
-
         <section class="builder-panel" aria-labelledby="detailsTitle">
 
-            <h2 id="detailsTitle">Your details</h2>
+            <h2 id="detailsTitle">Your Details</h2>
 
-            <label for="fullName">
-                Full Name
-                <input
-                    id="fullName"
-                    type="text"
-                    autocomplete="name">
+            <label>Full Name
+                <input id="fullName" type="text">
             </label>
 
-            <label for="headline">
-                Career Title
-                <input
-                    id="headline"
-                    type="text">
+            <label>Career Title
+                <input id="headline" type="text">
             </label>
 
             <div class="builder-two-columns">
 
-                <label for="email">
-                    Email
-                    <input
-                        id="email"
-                        type="email"
-                        autocomplete="email">
+                <label>Email
+                    <input id="email" type="email">
                 </label>
 
-                <label for="phone">
-                    Phone
-                    <input
-                        id="phone"
-                        type="tel"
-                        autocomplete="tel">
+                <label>Phone
+                    <input id="phone" type="tel">
                 </label>
 
             </div>
 
-            <label for="location">
-                Location
-                <input
-                    id="location"
-                    type="text"
-                    autocomplete="address-level2">
+            <label>Location
+                <input id="location" type="text">
             </label>
 
-            <label for="summary">
-                Professional Summary
-                <textarea
-                    id="summary"
-                    rows="4"></textarea>
+            <label>Professional Summary
+                <textarea id="summary" rows="4"></textarea>
             </label>
 
-            <label for="education">
-                Education
-                <textarea
-                    id="education"
-                    rows="3"></textarea>
+            <label>Education
+                <textarea id="education" rows="3"></textarea>
             </label>
 
-            <label for="skills">
-                Skills
-                <textarea
-                    id="skills"
-                    rows="3"></textarea>
+            <label>Skills
+                <textarea id="skills" rows="3"></textarea>
             </label>
 
-            <label for="experience">
-                Experience
-                <textarea
-                    id="experience"
-                    rows="4"></textarea>
+            <label>Work Experience
+                <textarea id="experience" rows="4"></textarea>
             </label>
 
-            <label for="projects">
-                Projects
-                <textarea
-                    id="projects"
-                    rows="4"></textarea>
+            <label>Projects
+                <textarea id="projects" rows="4"></textarea>
             </label>
 
-            <label for="certifications">
-                Certifications
-                <textarea
-                    id="certifications"
-                    rows="3"></textarea>
+            <label>Certifications
+                <textarea id="certifications" rows="3"></textarea>
             </label>
 
-            <label for="signatureName">
-                Signature Name
-                <input
-                    id="signatureName"
-                    type="text">
+            <label>Signature Name
+                <input id="signatureName" type="text">
             </label>
 
             <button
@@ -159,15 +116,56 @@
 
         </section>
 
-        <!-- BLANK RESUME PREVIEW -->
+        <section class="resume-preview-wrap" aria-label="Resume Preview">
 
-        <section
-            class="resume-preview-wrap"
-            aria-label="Resume preview">
+            <article id="resumePreview" class="resume-preview">
 
-            <article
-                id="resumePreview"
-                class="resume-preview">
+                <header class="resume-preview-header">
+                    <h1 id="previewName"></h1>
+                    <p id="previewHeadline" class="preview-headline"></p>
+                    <p id="previewContact" class="preview-contact"></p>
+                </header>
+
+                <section id="summarySection" class="preview-section">
+                    <h2>Professional Summary</h2>
+                    <p id="previewSummary"></p>
+                </section>
+
+                <section id="educationSection" class="preview-section">
+                    <h2>Education</h2>
+                    <p id="previewEducation"></p>
+                </section>
+
+                <section id="skillsSection" class="preview-section">
+                    <h2>Skills</h2>
+                    <div id="previewSkills" class="preview-skills"></div>
+                </section>
+
+                <section id="experienceSection" class="preview-section">
+                    <h2>Work Experience</h2>
+                    <p id="previewExperience"></p>
+                </section>
+
+                <section id="projectsSection" class="preview-section">
+                    <h2>Projects</h2>
+                    <p id="previewProjects"></p>
+                </section>
+
+                <section id="certificationsSection" class="preview-section">
+                    <h2>Certifications</h2>
+                    <p id="previewCertifications"></p>
+                </section>
+
+                <section
+                    id="signatureSection"
+                    class="preview-section signature-section">
+
+                    <p>Signature</p>
+                    <div class="signature-line"></div>
+                    <strong id="previewSignature"></strong>
+
+                </section>
+
             </article>
 
         </section>
@@ -177,11 +175,7 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
 <script src="js/config.js"></script>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.2/html2pdf.bundle.min.js"></script>
-
 <script src="js/resume-builder.js"></script>
 
 </body>
