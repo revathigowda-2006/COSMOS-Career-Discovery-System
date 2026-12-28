@@ -219,7 +219,7 @@ function getJourneyStatus() {
 
     return {
         assessment: assessmentCompleted,
-    
+        discover: discoverCompleted,
         resume: resumeCompleted,
         test: testCompleted,
         career: careerCompleted,
