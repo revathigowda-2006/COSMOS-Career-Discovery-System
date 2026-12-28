@@ -2,9 +2,9 @@
 /* =========================================================
    COSMOS - CERTIFICATE GENERATION
    STEP 06
-   Fetches registered student details from Supabase
+   Supabase Student Data Integration
    Supports ALL registered departments
-   Requires minimum 60% test score
+   Minimum passing score: 60%
    ========================================================= */
 
 document.addEventListener("DOMContentLoaded", initializeCertificate);
@@ -31,7 +31,10 @@ async function initializeCertificate() {
 
     try {
 
+        /* CHECK STUDENT LOGIN */
+
         if (typeof requireCosmosStudent === "function") {
+
             const allowed = requireCosmosStudent();
 
             if (allowed === false) {
@@ -40,59 +43,64 @@ async function initializeCertificate() {
             }
         }
 
-        const user = safeCall(
-            () => typeof getCurrentCosmosUser === "function"
-                ? getCurrentCosmosUser()
-                : null,
-            null
-        );
+        const user = typeof getCurrentCosmosUser === "function"
+            ? getCurrentCosmosUser()
+            : null;
 
-        if (!user) {
+        if (!user || !user.username) {
+
             showCertificateMessage(
                 "Please log in to your COSMOS student account.",
                 "login.html",
                 "Student Login →"
             );
+
             return;
         }
 
-        /* GET SUPABASE CLIENT */
+
+        /* CONNECT TO SUPABASE */
 
         if (typeof waitForSupabase !== "function") {
-            throw new Error("Supabase initialization function is missing.");
+            throw new Error("Supabase configuration is missing.");
         }
 
         const supabase = await waitForSupabase();
 
         if (!supabase) {
-            throw new Error("Supabase connection unavailable.");
+            throw new Error("Unable to connect to Supabase.");
         }
 
-        /* GET REGISTERED STUDENT */
 
-        const student = await fetchRegisteredStudent(supabase, user);
+        /* FETCH REGISTERED STUDENT */
+
+        const student = await fetchRegisteredStudent(
+            supabase,
+            user
+        );
 
         if (!student) {
-            throw new Error(
-                "Registered student details could not be found in Supabase."
-            );
+            throw new Error("Registered student details not found.");
         }
 
-        /* GET TEST RESULT */
+
+        /* FETCH TEST RESULT */
 
         const test = getSavedTestResult();
-        const careerResult = getSavedCareerResult();
 
         if (!test) {
+
             showCertificateMessage(
                 "Please complete your department test before generating your certificate.",
                 "test.html",
                 "Take Department Test →"
             );
+
             return;
         }
 
-        /* CHECK PASSING SCORE */
+
+        /* CHECK TEST SCORE */
 
         const score = getTestPercentage(test);
 
@@ -107,7 +115,21 @@ async function initializeCertificate() {
             return;
         }
 
-        /* GET STUDENT DETAILS FROM SUPABASE */
+
+        /* FETCH CAREER RESULT */
+
+        const careerResult = getSavedCareerResult();
+
+        const career =
+            careerResult?.career ||
+            careerResult?.recommendedCareer ||
+            careerResult?.title ||
+            careerResult?.recommendation ||
+            test?.recommendedCareer ||
+            "Career Recommendation";
+
+
+        /* STUDENT DETAILS FROM SUPABASE */
 
         const studentName =
             student.full_name ||
@@ -118,32 +140,27 @@ async function initializeCertificate() {
             student.department ||
             "Not specified";
 
-        const career =
-            careerResult?.career ||
-            careerResult?.recommendedCareer ||
-            careerResult?.title ||
-            careerResult?.recommendation ||
-            test?.recommendedCareer ||
-            "Career Recommendation";
 
-        /* GET EXISTING CERTIFICATE FROM SUPABASE */
+        /* FETCH EXISTING CERTIFICATE */
 
         const existingCertificate =
             await getExistingCertificateFromDatabase(
                 supabase,
-                user.id
+                student.id
             );
 
         const localCertificate = getSavedCertificate();
 
-        /* GENERATE OR REUSE CERTIFICATE ID */
+
+        /* CREATE OR REUSE CERTIFICATE ID */
 
         const certificateId =
             existingCertificate?.certificate_id ||
             localCertificate?.certificateId ||
             createCertificateId(student);
 
-        /* PRESERVE ORIGINAL ISSUE DATE */
+
+        /* GET ISSUE DATE */
 
         const savedDate =
             existingCertificate?.issue_date ||
@@ -157,20 +174,30 @@ async function initializeCertificate() {
             ? new Date()
             : issueDate;
 
+
         /* CERTIFICATE DATA */
 
         const certificateData = {
+
             certificateId: certificateId,
+
             certificateNumber: certificateId,
+
             studentName: studentName,
+
             department: department,
+
             career: career,
+
             score: score,
+
             issueDate: validDate.toISOString(),
+
             status: "VALID"
         };
 
-        /* DISPLAY CERTIFICATE */
+
+        /* DISPLAY CERTIFICATE DETAILS */
 
         setText("studentName", studentName);
 
@@ -191,21 +218,30 @@ async function initializeCertificate() {
             })
         );
 
-        /* SAVE LOCALLY */
 
-        localStorage.setItem(
-            "cosmos_certificate",
-            JSON.stringify(certificateData)
-        );
+        /* SAVE CERTIFICATE LOCALLY */
 
-        localStorage.setItem(
-            "cosmos_certificate_completed",
-            "completed"
-        );
+        try {
+
+            localStorage.setItem(
+                "cosmos_certificate",
+                JSON.stringify(certificateData)
+            );
+
+            localStorage.setItem(
+                "cosmos_certificate_completed",
+                "completed"
+            );
+
+        } catch (error) {
+
+            console.warn("Local certificate save failed:", error);
+        }
+
 
         /* COMPLETE JOURNEY */
 
-        safeCall(() => {
+        try {
 
             if (typeof completeCertificateJourney === "function") {
                 completeCertificateJourney();
@@ -215,7 +251,11 @@ async function initializeCertificate() {
                 completeJourneyStep("certificate");
             }
 
-        }, null);
+        } catch (error) {
+
+            console.warn("Journey update failed:", error);
+        }
+
 
         /* PRINT BUTTON */
 
@@ -225,6 +265,7 @@ async function initializeCertificate() {
             printButton.onclick = () => window.print();
         }
 
+
         /* DOWNLOAD BUTTON */
 
         const downloadButton = document.getElementById("downloadButton");
@@ -233,17 +274,51 @@ async function initializeCertificate() {
             downloadButton.onclick = downloadCertificate;
         }
 
-        /* SAVE TO SUPABASE */
 
-        await saveCertificateToDatabase(
-            supabase,
-            certificateData,
-            user
-        );
+        /* DISPLAY CERTIFICATE */
 
         loading.style.display = "none";
+
         notEligible.style.display = "none";
+
         certificateArea.style.display = "block";
+
+
+        /* SAVE TO SUPABASE */
+
+        try {
+
+            await saveCertificateToDatabase(
+                supabase,
+                certificateData,
+                student
+            );
+
+        } catch (error) {
+
+            console.error(
+                "Certificate database save failed:",
+                error.message
+            );
+
+            console.warn(
+                "Certificate is displayed, but database saving needs attention."
+            );
+        }
+
+
+        console.log("COSMOS Certificate Generated Successfully.");
+
+        console.log("Student:", studentName);
+
+        console.log("Department:", department);
+
+        console.log("Score:", score);
+
+        console.log("Certificate ID:", certificateId);
+
+        console.log("Issue Date:", validDate);
+
 
     } catch (error) {
 
@@ -260,76 +335,42 @@ async function initializeCertificate() {
 
 
 /* =========================================================
-   FETCH REGISTERED STUDENT FROM SUPABASE
+   FETCH STUDENT FROM SUPABASE
+   Uses registered username
    ========================================================= */
 
 async function fetchRegisteredStudent(supabase, user) {
 
-    const possibleAuthId = user.auth_user_id || user.id;
+    const username = user?.username?.trim();
 
-    /* FIRST: MATCH AUTH USER ID */
-
-    if (possibleAuthId) {
-
-        const { data, error } = await supabase
-            .from("students")
-            .select("id, full_name, username, department, auth_user_id")
-            .eq("auth_user_id", possibleAuthId)
-            .maybeSingle();
-
-        if (error) {
-            console.warn("Auth ID student lookup:", error.message);
-        }
-
-        if (data) {
-            console.log("Student fetched using auth_user_id.");
-            return data;
-        }
+    if (!username) {
+        throw new Error("Student username is missing.");
     }
 
-    /* SECOND: MATCH STUDENT TABLE ID */
+    const { data, error } = await supabase
+        .from("students")
+        .select("id, full_name, username, department, auth_user_id")
+        .eq("username", username)
+        .maybeSingle();
 
-    if (user.id) {
+    if (error) {
 
-        const { data, error } = await supabase
-            .from("students")
-            .select("id, full_name, username, department, auth_user_id")
-            .eq("id", user.id)
-            .maybeSingle();
+        console.error("Student fetching error:", error.message);
 
-        if (error) {
-            console.warn("Student ID lookup:", error.message);
-        }
-
-        if (data) {
-            console.log("Student fetched using student ID.");
-            return data;
-        }
+        throw new Error(
+            "Unable to fetch student details. Check Supabase access permissions."
+        );
     }
 
-    /* THIRD: MATCH USERNAME */
-
-    const username = user.username || user.name;
-
-    if (username) {
-
-        const { data, error } = await supabase
-            .from("students")
-            .select("id, full_name, username, department, auth_user_id")
-            .eq("username", username)
-            .maybeSingle();
-
-        if (error) {
-            console.warn("Username lookup:", error.message);
-        }
-
-        if (data) {
-            console.log("Student fetched using username.");
-            return data;
-        }
+    if (!data) {
+        throw new Error(
+            "No registered student found with this username."
+        );
     }
 
-    return null;
+    console.log("Student details fetched:", data);
+
+    return data;
 }
 
 
@@ -337,20 +378,28 @@ async function fetchRegisteredStudent(supabase, user) {
    FETCH EXISTING CERTIFICATE
    ========================================================= */
 
-async function getExistingCertificateFromDatabase(supabase, userId) {
+async function getExistingCertificateFromDatabase(
+    supabase,
+    studentId
+) {
 
-    if (!userId) {
+    if (!studentId) {
         return null;
     }
 
     const { data, error } = await supabase
         .from("certificates")
         .select("certificate_id, issue_date")
-        .eq("user_id", userId)
+        .eq("user_id", studentId)
         .maybeSingle();
 
     if (error) {
-        console.warn("Existing certificate lookup:", error.message);
+
+        console.warn(
+            "Existing certificate lookup failed:",
+            error.message
+        );
+
         return null;
     }
 
@@ -359,50 +408,8 @@ async function getExistingCertificateFromDatabase(supabase, userId) {
 
 
 /* =========================================================
-   SAFE FUNCTION CALL
-   ========================================================= */
-
-function safeCall(callback, fallback) {
-    try {
-        return callback();
-    } catch (error) {
-        console.warn(error);
-        return fallback;
-    }
-}
-
-
-/* =========================================================
-   READ LOCAL STORAGE
-   ========================================================= */
-
-function readStoredValue(key) {
-
-    for (const storage of [localStorage, sessionStorage]) {
-
-        try {
-
-            const raw = storage.getItem(key);
-
-            if (raw === null) continue;
-
-            try {
-                return JSON.parse(raw);
-            } catch {
-                return raw;
-            }
-
-        } catch (error) {
-            console.warn(error);
-        }
-    }
-
-    return null;
-}
-
-
-/* =========================================================
    GET SAVED TEST RESULT
+   Supports account-scoped storage
    ========================================================= */
 
 function getSavedTestResult() {
@@ -419,14 +426,14 @@ function getSavedTestResult() {
         }
     }
 
-    const keys = [
+    const possibleKeys = [
         "cosmos_test",
         "cosmos_test_result",
         "cosmosTestResult",
         "technicalTestResult"
     ];
 
-    for (const key of keys) {
+    for (const key of possibleKeys) {
 
         const result = readStoredValue(key);
 
@@ -449,7 +456,7 @@ function getTestPercentage(test) {
         return 0;
     }
 
-    const fields = [
+    const percentageFields = [
         "percentage",
         "scorePercentage",
         "percent",
@@ -458,19 +465,26 @@ function getTestPercentage(test) {
         "percentageScore"
     ];
 
-    for (const field of fields) {
+    for (const field of percentageFields) {
 
         const value = test[field];
 
         if (value !== undefined && value !== null && value !== "") {
 
-            const number = Number(value);
+            const percentage = Number(value);
 
-            if (Number.isFinite(number)) {
-                return Math.max(0, Math.min(100, number));
+            if (Number.isFinite(percentage)) {
+
+                return Math.max(
+                    0,
+                    Math.min(100, percentage)
+                );
             }
         }
     }
+
+
+    /* CALCULATE FROM OBTAINED MARKS */
 
     const score = Number(
         test.score ??
@@ -487,11 +501,39 @@ function getTestPercentage(test) {
         test.questionCount
     );
 
-    if (Number.isFinite(score) && Number.isFinite(total) && total > 0) {
+    if (
+        Number.isFinite(score) &&
+        Number.isFinite(total) &&
+        total > 0
+    ) {
+
         return Math.max(
             0,
-            Math.min(100, Math.round((score / total) * 100))
+            Math.min(
+                100,
+                Math.round((score / total) * 100)
+            )
         );
+    }
+
+
+    /* DIRECT SCORE */
+
+    if (
+        test.score !== undefined &&
+        test.score !== null &&
+        test.score !== ""
+    ) {
+
+        const numericScore = Number(test.score);
+
+        if (
+            Number.isFinite(numericScore) &&
+            numericScore >= 0 &&
+            numericScore <= 100
+        ) {
+            return numericScore;
+        }
     }
 
     return 0;
@@ -499,7 +541,8 @@ function getTestPercentage(test) {
 
 
 /* =========================================================
-   CHECK TEST PASS
+   TEST PASS VALIDATION
+   MINIMUM 60%
    ========================================================= */
 
 function hasPassedTechnicalTest(test) {
@@ -508,7 +551,10 @@ function hasPassedTechnicalTest(test) {
         return false;
     }
 
-    if (test.passed === false || test.passed === "false") {
+    if (
+        test.passed === false ||
+        test.passed === "false"
+    ) {
         return false;
     }
 
@@ -517,7 +563,7 @@ function hasPassedTechnicalTest(test) {
 
 
 /* =========================================================
-   GET SAVED CAREER
+   GET CAREER RESULT
    ========================================================= */
 
 function getSavedCareerResult() {
@@ -557,6 +603,58 @@ function getSavedCertificate() {
 
 
 /* =========================================================
+   READ LOCAL OR SESSION STORAGE
+   ========================================================= */
+
+function readStoredValue(key) {
+
+    for (const storage of [
+        localStorage,
+        sessionStorage
+    ]) {
+
+        try {
+
+            const raw = storage.getItem(key);
+
+            if (raw === null) {
+                continue;
+            }
+
+            try {
+                return JSON.parse(raw);
+            } catch {
+                return raw;
+            }
+
+        } catch (error) {
+
+            console.warn("Storage read failed:", error);
+        }
+    }
+
+    return null;
+}
+
+
+/* =========================================================
+   SAFE FUNCTION CALL
+   ========================================================= */
+
+function safeCall(callback, fallback) {
+
+    try {
+        return callback();
+    } catch (error) {
+
+        console.warn("COSMOS helper error:", error);
+
+        return fallback;
+    }
+}
+
+
+/* =========================================================
    CREATE UNIQUE CERTIFICATE ID
    ========================================================= */
 
@@ -582,7 +680,7 @@ function createCertificateId(student) {
 
 
 /* =========================================================
-   DISPLAY TEXT
+   DISPLAY TEXT SAFELY
    ========================================================= */
 
 function setText(id, value) {
@@ -590,36 +688,71 @@ function setText(id, value) {
     const element = document.getElementById(id);
 
     if (element) {
+
         element.textContent = String(value ?? "");
+
+    } else {
+
+        console.warn(
+            `COSMOS: HTML element #${id} not found.`
+        );
     }
 }
 
 
 /* =========================================================
-   SHOW MESSAGE
+   SHOW CERTIFICATE MESSAGE
    ========================================================= */
 
-function showCertificateMessage(messageText, url, buttonText) {
+function showCertificateMessage(
+    messageText,
+    url,
+    buttonText
+) {
 
     const loading = document.getElementById("certificateLoading");
+
     const notEligible = document.getElementById("notEligible");
+
     const message = document.getElementById("notEligibleMessage");
+
     const certificateArea = document.getElementById("certificateArea");
 
-    if (loading) loading.style.display = "none";
 
-    if (certificateArea) certificateArea.style.display = "none";
+    if (loading) {
+        loading.style.display = "none";
+    }
 
-    if (notEligible) notEligible.style.display = "block";
+    if (certificateArea) {
+        certificateArea.style.display = "none";
+    }
 
-    if (message) message.textContent = messageText;
+    if (notEligible) {
+        notEligible.style.display = "block";
+    }
+
+    if (message) {
+        message.textContent = messageText;
+    }
 
     const link = notEligible?.querySelector("a");
 
     if (link) {
+
         link.href = url;
+
         link.textContent = buttonText;
+
+        if (url === "certificate.html") {
+
+            link.onclick = event => {
+                event.preventDefault();
+                window.location.reload();
+            };
+        }
     }
+
+    console.info("COSMOS Certificate:", messageText);
 }
 
 
@@ -627,11 +760,14 @@ function showCertificateMessage(messageText, url, buttonText) {
    SAVE CERTIFICATE TO SUPABASE
    ========================================================= */
 
-async function saveCertificateToDatabase(supabase, certificate, user) {
+async function saveCertificateToDatabase(
+    supabase,
+    certificate,
+    student
+) {
 
-    if (!user?.id) {
-        console.warn("Certificate save skipped: Student ID missing.");
-        return;
+    if (!student?.id) {
+        throw new Error("Student database ID is missing.");
     }
 
     const { error } = await supabase
@@ -639,11 +775,19 @@ async function saveCertificateToDatabase(supabase, certificate, user) {
         .upsert(
             {
                 certificate_id: certificate.certificateId,
-                user_id: user.id,
+
+                user_id: student.id,
+
                 student_name: certificate.studentName,
+
+                department: certificate.department,
+
                 career: certificate.career,
+
                 score: certificate.score,
+
                 issue_date: certificate.issueDate,
+
                 status: certificate.status
             },
             {
@@ -652,11 +796,16 @@ async function saveCertificateToDatabase(supabase, certificate, user) {
         );
 
     if (error) {
-        console.error("Certificate save failed:", error.message);
+
+        console.error(
+            "Supabase certificate saving error:",
+            error.message
+        );
+
         throw error;
     }
 
-    console.log("COSMOS certificate saved successfully.");
+    console.log("Certificate saved successfully in Supabase.");
 }
 
 
@@ -666,98 +815,148 @@ async function saveCertificateToDatabase(supabase, certificate, user) {
 
 async function downloadCertificate() {
 
-    const certificateCard = document.querySelector(".certificate-card");
-    const downloadButton = document.getElementById("downloadButton");
+    const certificateCard =
+        document.querySelector(".certificate-card");
+
+    const downloadButton =
+        document.getElementById("downloadButton");
 
     if (!certificateCard) {
+
         alert("Certificate not found.");
+
         return;
     }
 
     if (typeof html2pdf !== "function") {
-        alert("PDF tool did not load. Please refresh the page.");
+
+        alert(
+            "PDF tool did not load. Please refresh the page."
+        );
+
         return;
     }
 
+
     const studentName =
-        document.getElementById("studentName")?.textContent.trim() ||
-        "Student";
+        document.getElementById("studentName")
+            ?.textContent.trim() || "Student";
 
     const certificateId =
-        document.getElementById("certificateNumber")?.textContent.trim() ||
-        "Certificate";
+        document.getElementById("certificateNumber")
+            ?.textContent.trim() || "Certificate";
+
 
     const safeName = `${studentName}-${certificateId}`
         .replace(/[^A-Za-z0-9_-]+/g, "-");
 
-    const filename = `COSMOS-Certificate-${safeName}.pdf`;
+    const filename =
+        `COSMOS-Certificate-${safeName}.pdf`;
+
 
     const originalText =
-        downloadButton?.textContent || "Download / Save PDF";
+        downloadButton?.textContent ||
+        "Download / Save PDF";
+
 
     if (downloadButton) {
+
         downloadButton.disabled = true;
+
         downloadButton.textContent = "Preparing PDF...";
     }
+
 
     try {
 
         const options = {
+
             margin: 6,
+
             image: {
                 type: "jpeg",
                 quality: 0.98
             },
+
             html2canvas: {
                 scale: 2,
                 useCORS: true,
                 allowTaint: false,
                 backgroundColor: "#ffffff"
             },
+
             jsPDF: {
                 unit: "mm",
                 format: "a4",
                 orientation: "landscape"
             },
+
             pagebreak: {
-                mode: ["avoid-all", "css", "legacy"]
+                mode: [
+                    "avoid-all",
+                    "css",
+                    "legacy"
+                ]
             }
         };
+
 
         const pdfBlob = await html2pdf()
             .set(options)
             .from(certificateCard)
             .outputPdf("blob");
 
-        if (!(pdfBlob instanceof Blob) || pdfBlob.size === 0) {
-            throw new Error("PDF file is empty.");
+
+        if (
+            !(pdfBlob instanceof Blob) ||
+            pdfBlob.size === 0
+        ) {
+            throw new Error("The PDF file is empty.");
         }
 
-        const downloadUrl = URL.createObjectURL(pdfBlob);
+
+        const downloadUrl =
+            URL.createObjectURL(pdfBlob);
 
         const link = document.createElement("a");
 
         link.href = downloadUrl;
+
         link.download = filename;
+
         link.style.display = "none";
 
         document.body.appendChild(link);
+
         link.click();
+
         link.remove();
 
+
         window.setTimeout(() => {
+
             URL.revokeObjectURL(downloadUrl);
+
         }, 2000);
+
 
     } catch (error) {
 
-        console.error("PDF download failed:", error);
-        alert("Unable to create PDF. Please try again.");
+        console.error(
+            "Certificate PDF download failed:",
+            error
+        );
+
+        alert(
+            "The PDF could not be created. Please try again."
+        );
 
     } finally {
 
         if (downloadButton) {
+
             downloadButton.disabled = false;
+
             downloadButton.textContent = originalText;
         }
     }
