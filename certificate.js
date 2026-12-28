@@ -1,8 +1,10 @@
 
 /* =====================================================
    COSMOS - CERTIFICATE GENERATION
-   DISCOVER REMOVED FROM CERTIFICATE REQUIREMENTS
+   DISCOVER NOT REQUIRED
    ===================================================== */
+
+console.log("NEW COSMOS CERTIFICATE JS LOADED");
 
 document.addEventListener("DOMContentLoaded", initializeCertificate);
 
@@ -28,8 +30,6 @@ async function initializeCertificate() {
 
     try {
 
-        // STUDENT LOGIN CHECK
-
         if (typeof requireCosmosStudent === "function") {
             const allowed = await Promise.resolve(requireCosmosStudent());
 
@@ -52,7 +52,6 @@ async function initializeCertificate() {
             return;
         }
 
-
         // GET SAVED RESULTS
 
         const test = getSavedTest();
@@ -61,7 +60,6 @@ async function initializeCertificate() {
         const journey = typeof getJourneyStatus === "function"
             ? getJourneyStatus() || {}
             : {};
-
 
         // CHECK TECHNICAL TEST
 
@@ -74,17 +72,30 @@ async function initializeCertificate() {
             return;
         }
 
+        // ONLY FOUR REQUIRED STAGES
+        // DISCOVER IS NOT INCLUDED
 
-        // REQUIRED STAGES
-        // DISCOVER IS COMPLETELY EXCLUDED
-
-        
-           const stages = [
-    { key: "assessment", label: "Career Assessment", url: "assessment.html" },
-    { key: "resume", label: "Resume Analysis", url: "dashboard.html" },
-    { key: "test", label: "Technical Test", url: "test.html" },
-    { key: "career", label: "Career Recommendation", url: "careers.html" }
-
+        const stages = [
+            {
+                key: "assessment",
+                label: "Career Assessment",
+                url: "assessment.html"
+            },
+            {
+                key: "resume",
+                label: "Resume Analysis",
+                url: "dashboard.html"
+            },
+            {
+                key: "test",
+                label: "Technical Test",
+                url: "test.html"
+            },
+            {
+                key: "career",
+                label: "Career Recommendation",
+                url: "careers.html"
+            }
         ];
 
         const missing = stages.find(stage =>
@@ -100,7 +111,6 @@ async function initializeCertificate() {
             );
             return;
         }
-
 
         // STUDENT PROFILE
 
@@ -118,9 +128,6 @@ async function initializeCertificate() {
             profile.name ||
             "Student";
 
-
-        // DEPARTMENT
-
         const department =
             user.department ||
             user.department_name ||
@@ -132,7 +139,6 @@ async function initializeCertificate() {
             profile.course ||
             "Not specified";
 
-
         // CAREER RECOMMENDATION
 
         const recommendedCareer =
@@ -143,11 +149,9 @@ async function initializeCertificate() {
             test?.recommendedCareer ||
             "Career Recommendation";
 
-
         // TEST SCORE
 
         const score = getPercentage(test);
-
 
         // CERTIFICATE ID
 
@@ -156,7 +160,6 @@ async function initializeCertificate() {
         const certificateId =
             savedCertificate?.certificateId ||
             createCertificateId(user);
-
 
         // ISSUE DATE
 
@@ -167,7 +170,6 @@ async function initializeCertificate() {
         const validDate = Number.isNaN(issueDate.getTime())
             ? new Date()
             : issueDate;
-
 
         // CERTIFICATE OBJECT
 
@@ -181,8 +183,7 @@ async function initializeCertificate() {
             status: "VALID"
         };
 
-
-        // DISPLAY CERTIFICATE DETAILS
+        // DISPLAY DETAILS
 
         setText("studentName", studentName);
         setText("certificateDepartment", department);
@@ -199,45 +200,33 @@ async function initializeCertificate() {
             })
         );
 
+        // SAVE CERTIFICATE
 
-        // SAVE CERTIFICATE LOCALLY
+        localStorage.setItem(
+            "cosmos_certificate",
+            JSON.stringify(certificate)
+        );
 
-        try {
-            localStorage.setItem(
-                "cosmos_certificate",
-                JSON.stringify(certificate)
-            );
-
-            if (typeof saveCosmosSession === "function") {
-                saveCosmosSession("cosmos_certificate", certificate);
-            }
-
-        } catch (error) {
-            console.warn("Certificate local save failed:", error);
+        if (typeof saveCosmosSession === "function") {
+            saveCosmosSession("cosmos_certificate", certificate);
         }
-
 
         // COMPLETE CERTIFICATE JOURNEY
 
-        try {
-            if (typeof completeCertificateJourney === "function") {
-                completeCertificateJourney();
-            }
-
-            if (typeof completeJourneyStep === "function") {
-                completeJourneyStep("certificate");
-            }
-
-            // Preserve certificate details.
-            localStorage.setItem(
-                "cosmos_certificate",
-                JSON.stringify(certificate)
-            );
-
-        } catch (error) {
-            console.warn("Certificate journey update failed:", error);
+        if (typeof completeCertificateJourney === "function") {
+            completeCertificateJourney();
         }
 
+        if (typeof completeJourneyStep === "function") {
+            completeJourneyStep("certificate");
+        }
+
+        // PRESERVE CERTIFICATE DATA
+
+        localStorage.setItem(
+            "cosmos_certificate",
+            JSON.stringify(certificate)
+        );
 
         // PRINT BUTTON
 
@@ -249,7 +238,6 @@ async function initializeCertificate() {
             };
         }
 
-
         // DOWNLOAD BUTTON
 
         const downloadButton = document.getElementById("downloadButton");
@@ -258,13 +246,11 @@ async function initializeCertificate() {
             downloadButton.onclick = downloadCertificate;
         }
 
-
         // SHOW CERTIFICATE
 
         loading.style.display = "none";
         notEligible.style.display = "none";
         certificateArea.style.display = "block";
-
 
         // SAVE TO SUPABASE
 
@@ -286,22 +272,13 @@ async function initializeCertificate() {
 
 
 /* =====================================================
-   READ LOCAL AND SESSION STORAGE
+   READ STORAGE
    ===================================================== */
 
 function readValue(key) {
 
-    const storages = [];
+    for (const storage of [localStorage, sessionStorage]) {
 
-    try {
-        storages.push(localStorage);
-    } catch (error) {}
-
-    try {
-        storages.push(sessionStorage);
-    } catch (error) {}
-
-    for (const storage of storages) {
         try {
             const value = storage.getItem(key);
 
@@ -323,7 +300,7 @@ function readValue(key) {
 
 
 /* =====================================================
-   CHECK COMPLETION VALUE
+   CHECK COMPLETION
    ===================================================== */
 
 function isDone(value) {
@@ -347,8 +324,8 @@ function isDone(value) {
 
 
 /* =====================================================
-   CHECK REQUIRED JOURNEY STAGES
-   DISCOVER IS NOT CHECKED
+   CHECK REQUIRED STAGES
+   DISCOVER IS NEVER CHECKED
    ===================================================== */
 
 function isStageDone(key, journey, test, career) {
@@ -384,9 +361,6 @@ function isStageDone(key, journey, test, career) {
         }
     }
 
-
-    // RESUME CHECK
-
     if (key === "resume") {
 
         const resume = readValue("cosmos_resume");
@@ -406,12 +380,7 @@ function isStageDone(key, journey, test, career) {
 
         if (typeof getCosmosSession === "function") {
             try {
-                const savedResume = getCosmosSession("cosmos_resume");
-
-                if (savedResume) {
-                    return true;
-                }
-
+                return Boolean(getCosmosSession("cosmos_resume"));
             } catch (error) {
                 console.warn("Resume session check failed:", error);
             }
@@ -420,15 +389,9 @@ function isStageDone(key, journey, test, career) {
         return false;
     }
 
-
-    // TECHNICAL TEST CHECK
-
     if (key === "test") {
         return Boolean(test && typeof test === "object");
     }
-
-
-    // CAREER CHECK
 
     if (key === "career") {
         return Boolean(
@@ -443,9 +406,6 @@ function isStageDone(key, journey, test, career) {
         );
     }
 
-
-    // ASSESSMENT CHECK
-
     if (key === "assessment") {
         return false;
     }
@@ -455,7 +415,7 @@ function isStageDone(key, journey, test, career) {
 
 
 /* =====================================================
-   GET SAVED TEST RESULT
+   GET SAVED TEST
    ===================================================== */
 
 function getSavedTest() {
@@ -467,7 +427,6 @@ function getSavedTest() {
             if (result && typeof result === "object") {
                 return result;
             }
-
         } catch (error) {
             console.warn("Test session read failed:", error);
         }
@@ -567,7 +526,6 @@ function getSavedCareer() {
             if (result && typeof result === "object") {
                 return result;
             }
-
         } catch (error) {
             console.warn("Career session read failed:", error);
         }
@@ -594,7 +552,6 @@ function getSavedCertificate() {
             if (result && typeof result === "object") {
                 return result;
             }
-
         } catch (error) {
             console.warn("Certificate session read failed:", error);
         }
@@ -723,18 +680,15 @@ async function downloadCertificate() {
         const options = {
             margin: 6,
             filename: filename,
-
             image: {
                 type: "jpeg",
                 quality: 0.98
             },
-
             html2canvas: {
                 scale: 2,
                 useCORS: true,
                 backgroundColor: "#ffffff"
             },
-
             jsPDF: {
                 unit: "mm",
                 format: "a4",
