@@ -78,27 +78,13 @@ async function initializeCertificate() {
         // REQUIRED STAGES
         // DISCOVER IS COMPLETELY EXCLUDED
 
-        const stages = [
-            {
-                key: "assessment",
-                label: "Career Assessment",
-                url: "assessment.html"
-            },
-            {
-                key: "resume",
-                label: "Resume Analysis",
-                url: "dashboard.html"
-            },
-            {
-                key: "test",
-                label: "Technical Test",
-                url: "test.html"
-            },
-            {
-                key: "career",
-                label: "Career Recommendation",
-                url: "careers.html"
-            }
+        
+           const stages = [
+    { key: "assessment", label: "Career Assessment", url: "assessment.html" },
+    { key: "resume", label: "Resume Analysis", url: "dashboard.html" },
+    { key: "test", label: "Technical Test", url: "test.html" },
+    { key: "career", label: "Career Recommendation", url: "careers.html" }
+
         ];
 
         const missing = stages.find(stage =>
