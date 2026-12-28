@@ -4,27 +4,17 @@
    STEP 02
    ========================================================= */
 
-document.addEventListener("DOMContentLoaded", async function () {
+document.addEventListener("DOMContentLoaded", function () {
 
     /* =================================================
        LOGIN CHECK
        ================================================= */
 
-    if (typeof requireCosmosStudent === "function") {
-
-        try {
-            const allowed = await Promise.resolve(
-                requireCosmosStudent()
-            );
-
-            if (allowed === false) {
-                return;
-            }
-
-        } catch (error) {
-            console.error("Student login check failed:", error);
-            return;
-        }
+    if (
+        typeof requireCosmosStudent === "function" &&
+        !requireCosmosStudent()
+    ) {
+        return;
     }
 
 
@@ -35,18 +25,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     if (typeof protectJourneyPage === "function") {
 
-        try {
-
-            const allowed = await Promise.resolve(
-                protectJourneyPage("discover", "assessment.html")
-            );
-
-            if (allowed === false) {
-                return;
-            }
-
-        } catch (error) {
-            console.error("Journey protection error:", error);
+        if (!protectJourneyPage("discover", "assessment.html")) {
             return;
         }
 
@@ -71,7 +50,6 @@ document.addEventListener("DOMContentLoaded", async function () {
     let assessment = null;
 
     try {
-
         const savedResult = localStorage.getItem(
             "cosmos_assessment_result"
         );
@@ -80,13 +58,11 @@ document.addEventListener("DOMContentLoaded", async function () {
             assessment = JSON.parse(savedResult);
         }
 
-        // Backward compatibility with session helper.
-
+        // Backward compatibility with the existing session helper.
         if (
             !assessment &&
             typeof getCosmosSession === "function"
         ) {
-
             const oldResult = getCosmosSession("cosmos_assessment");
 
             if (oldResult && typeof oldResult === "object") {
@@ -104,7 +80,6 @@ document.addEventListener("DOMContentLoaded", async function () {
         typeof assessment !== "object" ||
         !assessment.career
     ) {
-
         alert(
             "Assessment result not found. Please complete the assessment first."
         );
@@ -120,7 +95,6 @@ document.addEventListener("DOMContentLoaded", async function () {
        ================================================= */
 
     const scores = assessment.scores || {
-
         technical:
             assessment.technical ??
             assessment.technicalScore ??
@@ -166,7 +140,6 @@ document.addEventListener("DOMContentLoaded", async function () {
        ================================================= */
 
     setDiscoverText("discoverCareer", career);
-
     setDiscoverText("discoverDescription", description);
 
 
@@ -175,13 +148,9 @@ document.addEventListener("DOMContentLoaded", async function () {
        ================================================= */
 
     setDiscoverText("discoverTechnical", scores.technical ?? 0);
-
     setDiscoverText("discoverAnalytical", scores.analytical ?? 0);
-
     setDiscoverText("discoverCreative", scores.creative ?? 0);
-
     setDiscoverText("discoverCommunication", scores.communication ?? 0);
-
     setDiscoverText("discoverLeadership", scores.leadership ?? 0);
 
 
@@ -197,34 +166,25 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     /* =================================================
        SAVE DISCOVER RESULT
+       Keep result data separate from completion flags.
        ================================================= */
 
     const discoverResult = {
-
         career: career,
-
         description: description,
-
         technical: scores.technical ?? 0,
-
         analytical: scores.analytical ?? 0,
-
         creative: scores.creative ?? 0,
-
         communication: scores.communication ?? 0,
-
         leadership: scores.leadership ?? 0,
-
         completedAt: new Date().toISOString()
     };
 
     try {
-
         localStorage.setItem(
             "cosmos_discover_result",
             JSON.stringify(discoverResult)
         );
-
     } catch (error) {
         console.error("Could not save Discover result:", error);
     }
@@ -232,6 +192,8 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     /* =================================================
        CONTINUE TO RESUME
+       Save and verify Discover completion before
+       navigating to the next page.
        ================================================= */
 
     const continueButton = document.getElementById(
@@ -248,7 +210,9 @@ document.addEventListener("DOMContentLoaded", async function () {
 
             try {
 
-                // Save Discover completion.
+                /* -----------------------------------------
+                   1. SAVE DISCOVER COMPLETION
+                   ----------------------------------------- */
 
                 localStorage.setItem(
                     "cosmos_discover",
@@ -261,20 +225,41 @@ document.addEventListener("DOMContentLoaded", async function () {
                 );
 
 
-                // Call shared journey function.
+                /* -----------------------------------------
+                   2. CALL THE SHARED JOURNEY FUNCTION
+                   ----------------------------------------- */
 
                 if (typeof completeDiscoverJourney === "function") {
                     completeDiscoverJourney();
                 }
 
 
-                // Verify completion.
+                /* -----------------------------------------
+                   3. ENSURE BOTH FLAGS ARE SAVED
+                   ----------------------------------------- */
+
+                localStorage.setItem(
+                    "cosmos_discover",
+                    "completed"
+                );
+
+                localStorage.setItem(
+                    "cosmos_discover_completed",
+                    "completed"
+                );
+
+
+                /* -----------------------------------------
+                   4. VERIFY DISCOVER COMPLETION
+                   ----------------------------------------- */
 
                 const discoverStatus =
                     localStorage.getItem("cosmos_discover");
 
                 const discoverCompleted =
-                    localStorage.getItem("cosmos_discover_completed");
+                    localStorage.getItem(
+                        "cosmos_discover_completed"
+                    );
 
                 if (
                     discoverStatus !== "completed" ||
@@ -289,17 +274,30 @@ document.addEventListener("DOMContentLoaded", async function () {
                     "COSMOS Discover completed successfully."
                 );
 
+                console.log("Discover status:", discoverStatus);
 
-                // Navigate to Resume Analysis.
+                console.log(
+                    "Discover completed flag:",
+                    discoverCompleted
+                );
 
-                window.location.href = "resume.html";
+
+                /* -----------------------------------------
+                   5. NAVIGATE TO RESUME ANALYSIS
+                   ----------------------------------------- */
+
+                window.location.href = "resume-builder.html";
 
             } catch (error) {
 
-                console.error("Discover saving error:", error);
+                console.error(
+                    "Discover saving error:",
+                    error
+                );
 
                 alert(
-                    "Could not save Discover progress. Please try again."
+                    "Could not save Discover progress. " +
+                    "Please try again."
                 );
             }
 
@@ -309,8 +307,9 @@ document.addEventListener("DOMContentLoaded", async function () {
 
         console.error(
             "Continue to Resume button was not found. " +
-            "Check the HTML id: continueResumeButton."
+            "Check that its HTML id is continueResumeButton."
         );
+
     }
 
 });
@@ -325,8 +324,9 @@ function setDiscoverText(elementId, value) {
     const element = document.getElementById(elementId);
 
     if (element) {
-        element.textContent = String(value ?? "");
+        element.textContent = value;
     }
+
 }
 
 
@@ -355,7 +355,7 @@ function generateCareerExplanation(career, scores) {
             return "Your leadership profile suggests that you may enjoy organizing people, managing responsibilities and helping teams achieve their goals.";
 
         case "Business Analyst":
-
+  
             return "Your communication and problem-solving abilities suggest that you may enjoy understanding business requirements and helping organizations make informed decisions.";
 
         default:
@@ -363,5 +363,7 @@ function generateCareerExplanation(career, scores) {
             return "Your COSMOS assessment has identified " +
                 career +
                 " as a potential career direction based on your current strengths and interests.";
+
     }
+
 }
