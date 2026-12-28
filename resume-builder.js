@@ -1,20 +1,19 @@
 
 /* =====================================================
    COSMOS - PROFESSIONAL RESUME BUILDER
-   Empty Resume Template
-   No Automatic COSMOS Analysis or Suggestions
+   Completely Blank Resume Template
+   No Automatic COSMOS Analysis
    ===================================================== */
 
 document.addEventListener("DOMContentLoaded", initializeResumeBuilder);
 
 
 /* =====================================================
-   INITIALIZE RESUME BUILDER
+   INITIALIZE
    ===================================================== */
 
 function initializeResumeBuilder() {
 
-    // Check student login
     if (
         typeof requireCosmosStudent === "function" &&
         !requireCosmosStudent()
@@ -22,7 +21,6 @@ function initializeResumeBuilder() {
         return;
     }
 
-    // Clear all resume fields
     const fields = [
         "fullName",
         "headline",
@@ -38,99 +36,112 @@ function initializeResumeBuilder() {
         "signatureName"
     ];
 
+    // Start with empty fields
     fields.forEach(id => {
-        setField(id, "");
+        const field = document.getElementById(id);
+
+        if (field) {
+            field.value = "";
+        }
     });
 
-    // Clear all automatic messages
+    // Clear messages
     const message = document.getElementById("builderMessage");
 
     if (message) {
         message.textContent = "";
     }
 
-    // Update preview when users enter information
+    // Live preview
     document
         .querySelectorAll(".builder-panel input, .builder-panel textarea")
         .forEach(field => {
             field.addEventListener("input", renderResumePreview);
         });
 
-    // Download resume button
+    // PDF download
     document
         .getElementById("downloadResumeButton")
         ?.addEventListener("click", downloadResumePdf);
 
-    // LinkedIn jobs button
+    // LinkedIn
     document
         .getElementById("linkedinJobsButton")
         ?.addEventListener("click", openLinkedInJobs);
 
-    // Display empty resume preview
     renderResumePreview();
 }
 
 
 /* =====================================================
-   SET INPUT FIELD VALUES
-   ===================================================== */
-
-function setField(id, value) {
-
-    const field = document.getElementById(id);
-
-    if (field) {
-        field.value = value || "";
-    }
-}
-
-
-/* =====================================================
-   GET INPUT FIELD VALUES
+   GET FIELD VALUE
    ===================================================== */
 
 function fieldValue(id) {
 
     return document.getElementById(id)?.value.trim() || "";
+
 }
 
 
 /* =====================================================
-   UPDATE RESUME PREVIEW TEXT
+   CREATE RESUME ELEMENTS
    ===================================================== */
 
-function setPreview(id, value) {
+function createResumeElement(tag, text, className = "") {
 
-    const element = document.getElementById(id);
+    const element = document.createElement(tag);
 
-    if (element) {
-        element.textContent = value || "";
+    element.textContent = text;
+
+    if (className) {
+        element.className = className;
     }
+
+    return element;
 }
 
 
 /* =====================================================
-   SHOW OR HIDE EMPTY SECTIONS
+   ADD RESUME SECTION
    ===================================================== */
 
-function toggleSection(id, hasContent) {
+function addResumeSection(preview, title, content) {
 
-    const section = document.getElementById(id);
+    if (!content) return;
 
-    if (section) {
-        section.hidden = !hasContent;
-    }
+    const section = document.createElement("section");
+
+    section.className = "preview-section";
+
+    const heading = createResumeElement("h2", title);
+
+    const paragraph = createResumeElement("p", content);
+
+    section.appendChild(heading);
+
+    section.appendChild(paragraph);
+
+    preview.appendChild(section);
+
 }
 
 
 /* =====================================================
-   GENERATE LIVE RESUME PREVIEW
+   RENDER RESUME PREVIEW
    ===================================================== */
 
 function renderResumePreview() {
 
-    // Personal information
-    const name = fieldValue("fullName") || "Your Name";
+    const preview = document.getElementById("resumePreview");
+
+    if (!preview) return;
+
+    // Clear existing preview
+    preview.replaceChildren();
+
+    // Get user information
+    const name = fieldValue("fullName");
 
     const headline = fieldValue("headline");
 
@@ -140,19 +151,11 @@ function renderResumePreview() {
 
     const location = fieldValue("location");
 
-    // Contact information
-    const contact = [
-        email,
-        phone,
-        location
-    ]
-        .filter(Boolean)
-        .join("  •  ");
-
-    // Resume sections
     const summary = fieldValue("summary");
 
     const education = fieldValue("education");
+
+    const skills = fieldValue("skills");
 
     const experience = fieldValue("experience");
 
@@ -162,66 +165,136 @@ function renderResumePreview() {
 
     const signature = fieldValue("signatureName");
 
-    // Skills
-    const skills = fieldValue("skills")
-        .split(/[\n,]+/)
-        .map(item => item.trim())
-        .filter(Boolean);
 
-    // Update personal information
-    setPreview("previewName", name);
+    // If all fields are empty, keep preview completely blank
+    const hasContent = [
+        name,
+        headline,
+        email,
+        phone,
+        location,
+        summary,
+        education,
+        skills,
+        experience,
+        projects,
+        certifications,
+        signature
+    ].some(Boolean);
 
-    setPreview("previewHeadline", headline);
-
-    setPreview("previewContact", contact);
-
-    // Update resume sections
-    setPreview("previewSummary", summary);
-
-    setPreview("previewEducation", education);
-
-    setPreview("previewExperience", experience);
-
-    setPreview("previewProjects", projects);
-
-    setPreview("previewCertifications", certifications);
-
-    setPreview("previewSignature", signature);
-
-    // Show sections only when information is entered
-    toggleSection("summarySection", Boolean(summary));
-
-    toggleSection("educationSection", Boolean(education));
-
-    toggleSection("experienceSection", Boolean(experience));
-
-    toggleSection("projectsSection", Boolean(projects));
-
-    toggleSection("certificationsSection", Boolean(certifications));
-
-    toggleSection("skillsSection", skills.length > 0);
-
-    toggleSection("signatureSection", Boolean(signature));
-
-    // Display skills
-    const skillList = document.getElementById("previewSkills");
-
-    if (skillList) {
-
-        skillList.replaceChildren();
-
-        skills.forEach(skill => {
-
-            const chip = document.createElement("span");
-
-            chip.className = "preview-skill";
-
-            chip.textContent = skill;
-
-            skillList.appendChild(chip);
-
-        });
+    if (!hasContent) {
+        return;
     }
+
+
+    // Personal information header
+    if (name || headline || email || phone || location) {
+
+        const header = document.createElement("header");
+
+        header.className = "resume-preview-header";
+
+        if (name) {
+            header.appendChild(
+                createResumeElement("h1", name)
+            );
+        }
+
+        if (headline) {
+            header.appendChild(
+                createResumeElement("p", headline, "preview-headline")
+            );
+        }
+
+        const contact = [
+            email,
+            phone,
+            location
+        ].filter(Boolean).join("  •  ");
+
+        if (contact) {
+            header.appendChild(
+                createResumeElement("p", contact, "preview-contact")
+            );
+        }
+
+        preview.appendChild(header);
+    }
+
+
+    // Resume sections
+    addResumeSection(preview, "Professional Summary", summary);
+
+    addResumeSection(preview, "Education", education);
+
+    addResumeSection(preview, "Experience", experience);
+
+    addResumeSection(preview, "Projects", projects);
+
+    addResumeSection(preview, "Certifications", certifications);
+
+
+    // Skills section
+    if (skills) {
+
+        const section = document.createElement("section");
+
+        section.className = "preview-section";
+
+        section.appendChild(
+            createResumeElement("h2", "Skills")
+        );
+
+        const skillList = document.createElement("div");
+
+        skillList.className = "preview-skills";
+
+        skills
+            .split(/[\n,]+/)
+            .map(skill => skill.trim())
+            .filter(Boolean)
+            .forEach(skill => {
+
+                const chip = createResumeElement(
+                    "span",
+                    skill,
+                    "preview-skill"
+                );
+
+                skillList.appendChild(chip);
+
+            });
+
+        section.appendChild(skillList);
+
+        preview.appendChild(section);
+    }
+
+
+    // Signature section
+    if (signature) {
+
+        const section = document.createElement("section");
+
+        section.className = "preview-section signature-section";
+
+        section.appendChild(
+            createResumeElement("p", "Signature")
+        );
+
+        const line = document.createElement("div");
+
+        line.className = "signature-line";
+
+        section.appendChild(line);
+
+        section.appendChild(
+            createResumeElement("strong", signature)
+        );
+
+        preview.appendChild(section);
+    }
+
 }
 
 
@@ -233,15 +306,22 @@ async function downloadResumePdf() {
 
     const preview = document.getElementById("resumePreview");
 
-    const button = document.getElementById("downloadResumeButton");
-
     const message = document.getElementById("builderMessage");
 
-    if (!preview) {
+    const button = document.getElementById("downloadResumeButton");
+
+    if (!preview) return;
+
+    // Do not download an empty resume
+    if (!preview.textContent.trim()) {
+
+        if (message) {
+            message.textContent = "Please enter your details before downloading your resume.";
+        }
+
         return;
     }
 
-    // Print styling
     const printStyle = document.createElement("style");
 
     printStyle.id = "cosmosResumePrintStyle";
@@ -254,16 +334,6 @@ async function downloadResumePdf() {
         }
 
         @media print {
-
-            html,
-            body {
-                width: auto !important;
-                min-height: 0 !important;
-                margin: 0 !important;
-                padding: 0 !important;
-                background: #ffffff !important;
-                overflow: visible !important;
-            }
 
             body * {
                 visibility: hidden !important;
@@ -287,76 +357,53 @@ async function downloadResumePdf() {
             }
 
             #resumePreview {
-                position: static !important;
                 display: block !important;
+                position: static !important;
                 width: 100% !important;
                 min-height: 0 !important;
                 height: auto !important;
                 margin: 0 !important;
                 padding: 0 !important;
-                border: 0 !important;
-                border-radius: 0 !important;
+                border: none !important;
                 box-shadow: none !important;
-                overflow: visible !important;
-                background: #ffffff !important;
+                border-radius: 0 !important;
+                background: white !important;
                 color: #202a3a !important;
-                box-sizing: border-box !important;
-            }
-
-            #resumePreview [hidden] {
-                display: none !important;
+                overflow: visible !important;
             }
 
             #resumePreview .preview-section {
                 break-inside: avoid;
                 page-break-inside: avoid;
             }
-
         }
     `;
 
     document.head.appendChild(printStyle);
 
-    // Display download instructions
     if (message) {
-
         message.textContent =
-            "In the print window, choose Save as PDF to save your resume.";
-
+            "Choose Save as PDF in the print window to download your resume.";
     }
 
-    // Remove print styling after printing
-    const cleanup = () => {
+    const cleanup = () => printStyle.remove();
 
-        printStyle.remove();
-
-    };
-
-    window.addEventListener("afterprint", cleanup, {
-        once: true
-    });
+    window.addEventListener("afterprint", cleanup, { once: true });
 
     try {
 
-        // Wait for fonts
         if (document.fonts?.ready) {
-
             await document.fonts.ready;
-
         }
 
-        // Open browser print window
         window.print();
 
     } catch (error) {
 
-        console.error("Resume print failed:", error);
+        console.error("Resume download error:", error);
 
         if (message) {
-
-            message.textContent =
-                "Could not open print preview. Please try again.";
-
+            message.textContent = "Unable to open the print window. Please try again.";
         }
 
         cleanup();
@@ -368,8 +415,8 @@ async function downloadResumePdf() {
         }
 
         setTimeout(cleanup, 1500);
-
     }
+
 }
 
 
@@ -385,11 +432,8 @@ function openLinkedInJobs() {
         "https://www.linkedin.com/jobs/search/?keywords=" +
         encodeURIComponent(keywords);
 
-    window.open(
-        url,
-        "_blank",
-        "noopener,noreferrer"
-    );
+    window.open(url, "_blank", "noopener,noreferrer");
+
 }
 
 
