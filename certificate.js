@@ -1,26 +1,26 @@
 
-/* =====================================================
+/* =========================================================
    COSMOS - CERTIFICATE GENERATION
-   DISCOVER NOT REQUIRED
-   ===================================================== */
-
-console.log("NEW COSMOS CERTIFICATE JS LOADED");
+   STEP 06
+   Supports ALL registered departments
+   Requires a passed test (>= 60%)
+   ========================================================= */
 
 document.addEventListener("DOMContentLoaded", initializeCertificate);
 
 
-/* =====================================================
+/* =========================================================
    MAIN INITIALIZATION
-   ===================================================== */
+   ========================================================= */
 
 async function initializeCertificate() {
-
     const loading = document.getElementById("certificateLoading");
     const notEligible = document.getElementById("notEligible");
     const certificateArea = document.getElementById("certificateArea");
 
     if (!loading || !notEligible || !certificateArea) {
-        console.error("Certificate HTML elements are missing.");
+        console.error("COSMOS: Certificate HTML elements are missing.");
+        alert("The certificate page could not load correctly. Please check certificate.html.");
         return;
     }
 
@@ -29,9 +29,8 @@ async function initializeCertificate() {
     certificateArea.style.display = "none";
 
     try {
-
         if (typeof requireCosmosStudent === "function") {
-            const allowed = await Promise.resolve(requireCosmosStudent());
+            const allowed = requireCosmosStudent();
 
             if (allowed === false) {
                 loading.style.display = "none";
@@ -39,259 +38,225 @@ async function initializeCertificate() {
             }
         }
 
-        const user = typeof getCurrentCosmosUser === "function"
-            ? await Promise.resolve(getCurrentCosmosUser())
-            : null;
+        const user = safeCall(() => {
+            return typeof getCurrentCosmosUser === "function"
+                ? getCurrentCosmosUser()
+                : null;
+        }, null);
 
         if (!user) {
-            showMessage(
-                "Please log in to your COSMOS account.",
+            showCertificateMessage(
+                "Please log in to your COSMOS student account.",
                 "login.html",
                 "Student Login →"
             );
             return;
         }
 
-        // GET SAVED RESULTS
+        const test = getSavedTestResult();
+        const careerResult = getSavedCareerResult();
+        const existingCertificate = getSavedCertificate();
 
-        const test = getSavedTest();
-        const career = getSavedCareer();
+        /* -----------------------------------------------
+           TEST PASS VALIDATION (minimum 60%)
+           ----------------------------------------------- */
 
-        const journey = typeof getJourneyStatus === "function"
-            ? getJourneyStatus() || {}
-            : {};
-
-        // CHECK TECHNICAL TEST
-
-        if (!test || typeof test !== "object") {
-            showMessage(
-                "Please complete your technical assessment before generating your certificate.",
+        if (!test) {
+            showCertificateMessage(
+                "Please complete your department test before generating your certificate.",
                 "test.html",
-                "Take Technical Test →"
+                "Take Department Test →"
             );
             return;
         }
 
-        // ONLY FOUR REQUIRED STAGES
-        // DISCOVER IS NOT INCLUDED
-
-        const stages = [
-            {
-                key: "assessment",
-                label: "Career Assessment",
-                url: "assessment.html"
-            },
-            {
-                key: "resume",
-                label: "Resume Analysis",
-                url: "dashboard.html"
-            },
-            {
-                key: "test",
-                label: "Technical Test",
-                url: "test.html"
-            },
-            {
-                key: "career",
-                label: "Career Recommendation",
-                url: "careers.html"
-            }
-        ];
-
-        const missing = stages.find(stage =>
-            !isStageDone(stage.key, journey, test, career)
-        );
-
-        if (missing) {
-            showMessage(
-                "Please complete " + missing.label +
-                " before generating your certificate.",
-                missing.url,
-                "Complete " + missing.label + " →"
+        if (!hasPassedTechnicalTest(test)) {
+            showCertificateMessage(
+                `Your score is ${getTestPercentage(test)}%. You need to pass with at least 60% to get your certificate.`,
+                "test.html",
+                "Retake Test →"
             );
             return;
         }
 
-        // STUDENT PROFILE
-
-        const profile =
-            readValue("cosmosUser") ||
-            readValue("cosmos_user") ||
-            {};
+        /* -----------------------------------------------
+           STUDENT DETAILS
+           ----------------------------------------------- */
 
         const studentName =
             user.full_name ||
             user.fullName ||
             user.name ||
-            profile.full_name ||
-            profile.fullName ||
-            profile.name ||
+            existingCertificate?.studentName ||
             "Student";
 
-        const department =
-            user.department ||
-            user.department_name ||
-            user.departmentName ||
-            user.course ||
-            profile.department ||
-            profile.department_name ||
-            profile.departmentName ||
-            profile.course ||
-            "Not specified";
+        const department = getStudentDepartment(user);
 
-        // CAREER RECOMMENDATION
-
-        const recommendedCareer =
-            career?.career ||
-            career?.recommendedCareer ||
-            career?.title ||
-            career?.recommendation ||
+        const career =
+            careerResult?.career ||
+            careerResult?.recommendedCareer ||
+            careerResult?.title ||
+            careerResult?.recommendation ||
             test?.recommendedCareer ||
+            existingCertificate?.career ||
             "Career Recommendation";
 
-        // TEST SCORE
-
-        const score = getPercentage(test);
-
-        // CERTIFICATE ID
-
-        const savedCertificate = getSavedCertificate();
+        const score = getTestPercentage(test);
 
         const certificateId =
-            savedCertificate?.certificateId ||
+            existingCertificate?.certificateId ||
             createCertificateId(user);
 
-        // ISSUE DATE
-
-        const issueDate = savedCertificate?.issueDate
-            ? new Date(savedCertificate.issueDate)
+        const savedDate = existingCertificate?.issueDate
+            ? new Date(existingCertificate.issueDate)
             : new Date();
 
-        const validDate = Number.isNaN(issueDate.getTime())
+        const issueDate = Number.isNaN(savedDate.getTime())
             ? new Date()
-            : issueDate;
+            : savedDate;
 
-        // CERTIFICATE OBJECT
-
-        const certificate = {
-            certificateId: certificateId,
-            studentName: studentName,
-            department: department,
-            career: recommendedCareer,
-            score: score,
-            issueDate: validDate.toISOString(),
+        const certificateData = {
+            certificateId,
+            certificateNumber: certificateId,
+            studentName,
+            department,
+            career,
+            score,
+            issueDate: issueDate.toISOString(),
             status: "VALID"
         };
 
-        // DISPLAY DETAILS
+        /* -----------------------------------------------
+           DISPLAY CERTIFICATE
+           ----------------------------------------------- */
 
         setText("studentName", studentName);
-        setText("certificateDepartment", department);
-        setText("certificateCareer", recommendedCareer);
-        setText("certificateScore", score + "%");
+        setText("certificateCareer", career);
+        setText("certificateScore", `${score}%`);
         setText("certificateNumber", certificateId);
+        setText("certificateDepartment", department);
 
         setText(
             "issueDate",
-            validDate.toLocaleDateString("en-IN", {
+            issueDate.toLocaleDateString("en-IN", {
                 day: "2-digit",
                 month: "long",
                 year: "numeric"
             })
         );
 
-        // SAVE CERTIFICATE
+        /* -----------------------------------------------
+           SAVE CERTIFICATE LOCALLY
+           ----------------------------------------------- */
 
-        localStorage.setItem(
-            "cosmos_certificate",
-            JSON.stringify(certificate)
-        );
-
-        if (typeof saveCosmosSession === "function") {
-            saveCosmosSession("cosmos_certificate", certificate);
+        try {
+            localStorage.setItem(
+                "cosmos_certificate",
+                JSON.stringify(certificateData)
+            );
+            localStorage.setItem("cosmos_certificate_completed", "completed");
+        } catch (error) {
+            console.warn("Could not save certificate locally:", error);
         }
 
-        // COMPLETE CERTIFICATE JOURNEY
+        /* -----------------------------------------------
+           COMPLETE CERTIFICATE JOURNEY
+           ----------------------------------------------- */
 
-        if (typeof completeCertificateJourney === "function") {
-            completeCertificateJourney();
-        }
+        safeCall(() => {
+            if (typeof completeCertificateJourney === "function") {
+                completeCertificateJourney();
+            }
 
-        if (typeof completeJourneyStep === "function") {
-            completeJourneyStep("certificate");
-        }
+            if (typeof completeJourneyStep === "function") {
+                completeJourneyStep("certificate");
+            }
+        }, null);
 
-        // PRESERVE CERTIFICATE DATA
-
-        localStorage.setItem(
-            "cosmos_certificate",
-            JSON.stringify(certificate)
-        );
-
-        // PRINT BUTTON
+        /* -----------------------------------------------
+           PRINT AND PDF BUTTONS
+           ----------------------------------------------- */
 
         const printButton = document.getElementById("printButton");
+        const downloadButton = document.getElementById("downloadButton");
 
         if (printButton) {
-            printButton.onclick = function () {
-                window.print();
-            };
+            printButton.onclick = () => window.print();
         }
-
-        // DOWNLOAD BUTTON
-
-        const downloadButton = document.getElementById("downloadButton");
 
         if (downloadButton) {
             downloadButton.onclick = downloadCertificate;
         }
 
-        // SHOW CERTIFICATE
-
         loading.style.display = "none";
         notEligible.style.display = "none";
         certificateArea.style.display = "block";
 
-        // SAVE TO SUPABASE
+        /* -----------------------------------------------
+           SAVE TO SUPABASE
+           ----------------------------------------------- */
 
-        await saveCertificateToDatabase(certificate);
-
-        console.log("COSMOS certificate generated successfully.");
+        try {
+            await saveCertificateToDatabase(certificateData);
+        } catch (error) {
+            console.warn("Certificate database save failed:", error);
+        }
 
     } catch (error) {
+        console.error("COSMOS certificate initialization error:", error);
 
-        console.error("Certificate generation error:", error);
-
-        showMessage(
-            "Something went wrong while generating your certificate. Please refresh the page and try again.",
+        showCertificateMessage(
+            "The certificate page encountered an error. Please refresh the page and try again.",
             "certificate.html",
             "Reload Certificate ↻"
         );
+
+        const link = document.querySelector("#notEligible a");
+
+        if (link) {
+            link.onclick = event => {
+                event.preventDefault();
+                window.location.reload();
+            };
+        }
     }
 }
 
 
-/* =====================================================
-   READ STORAGE
-   ===================================================== */
+/* =========================================================
+   SAFE FUNCTION CALL
+   ========================================================= */
 
-function readValue(key) {
+function safeCall(callback, fallback) {
+    try {
+        return callback();
+    } catch (error) {
+        console.warn("COSMOS helper function error:", error);
+        return fallback;
+    }
+}
 
+
+/* =========================================================
+   READ A STORAGE VALUE
+   ========================================================= */
+
+function readStoredValue(key) {
     for (const storage of [localStorage, sessionStorage]) {
-
         try {
-            const value = storage.getItem(key);
+            const raw = storage.getItem(key);
 
-            if (value !== null) {
-                try {
-                    return JSON.parse(value);
-                } catch (error) {
-                    return value;
-                }
+            if (raw === null) {
+                continue;
             }
 
+            try {
+                return JSON.parse(raw);
+            } catch {
+                return raw;
+            }
         } catch (error) {
-            console.warn("Storage read error:", key, error);
+            console.warn(`Could not read ${key}:`, error);
         }
     }
 
@@ -299,18 +264,16 @@ function readValue(key) {
 }
 
 
-/* =====================================================
-   CHECK COMPLETION
-   ===================================================== */
+/* =========================================================
+   CHECK COMPLETION VALUE
+   ========================================================= */
 
-function isDone(value) {
-
-    return (
-        value === true ||
+function isCompleted(value) {
+    return value === true ||
         value === "true" ||
         value === "completed" ||
         (
-            value !== null &&
+            value &&
             typeof value === "object" &&
             (
                 value.completed === true ||
@@ -318,52 +281,54 @@ function isDone(value) {
                 value.completed === "completed" ||
                 value.status === "completed"
             )
-        )
-    );
+        );
 }
 
 
-/* =====================================================
-   CHECK REQUIRED STAGES
-   DISCOVER IS NEVER CHECKED
-   ===================================================== */
+/* =========================================================
+   CHECK EACH JOURNEY STAGE
+   ========================================================= */
 
-function isStageDone(key, journey, test, career) {
-
-    if (isDone(journey?.[key])) {
+function isStageCompleted(key, journey, test, careerResult) {
+    // Check the status returned by journey.js first.
+    if (isCompleted(journey?.[key])) {
         return true;
     }
 
-    const flags = {
+    const flagKeys = {
         assessment: [
             "cosmos_assessment",
             "cosmos_assessment_completed"
         ],
-
+        discover: [
+            "cosmos_discover",
+            "cosmos_discover_completed"
+        ],
         resume: [
             "cosmos_resume_status",
             "cosmos_resume_completed"
         ],
-
         test: [
             "cosmos_test_completed",
             "cosmos_test_status"
         ],
-
         career: [
             "cosmos_career_completed"
         ]
     };
 
-    for (const flag of flags[key] || []) {
-        if (isDone(readValue(flag))) {
+    const keys = flagKeys[key] || [];
+
+    for (const flag of keys) {
+        if (isCompleted(readStoredValue(flag))) {
             return true;
         }
     }
 
-    if (key === "resume") {
+    /* Resume analysis */
 
-        const resume = readValue("cosmos_resume");
+    if (key === "resume") {
+        const resume = readStoredValue("cosmos_resume");
 
         if (
             resume &&
@@ -379,68 +344,75 @@ function isStageDone(key, journey, test, career) {
         }
 
         if (typeof getCosmosSession === "function") {
-            try {
-                return Boolean(getCosmosSession("cosmos_resume"));
-            } catch (error) {
-                console.warn("Resume session check failed:", error);
+            const savedResume = safeCall(
+                () => getCosmosSession("cosmos_resume"),
+                null
+            );
+
+            if (savedResume && typeof savedResume === "object") {
+                return Boolean(
+                    savedResume.analysis != null ||
+                    savedResume.analyzedAt != null ||
+                    savedResume.career != null ||
+                    savedResume.skills != null
+                );
             }
         }
 
         return false;
     }
 
+    /* Department test */
+
     if (key === "test") {
-        return Boolean(test && typeof test === "object");
+        return Boolean(test);
     }
+
+    /* Career recommendation */
 
     if (key === "career") {
         return Boolean(
-            career &&
-            typeof career === "object" &&
+            careerResult &&
+            typeof careerResult === "object" &&
             (
-                career.career ||
-                career.recommendedCareer ||
-                career.title ||
-                career.recommendation
+                careerResult.career ||
+                careerResult.recommendedCareer ||
+                careerResult.title ||
+                careerResult.recommendation
             )
         );
     }
 
-    if (key === "assessment") {
-        return false;
-    }
-
+    // Assessment and Discover require their completion flags.
     return false;
 }
 
 
-/* =====================================================
-   GET SAVED TEST
-   ===================================================== */
+/* =========================================================
+   READ TEST RESULT
+   ========================================================= */
 
-function getSavedTest() {
-
+function getSavedTestResult() {
     if (typeof getCosmosSession === "function") {
-        try {
-            const result = getCosmosSession("cosmos_test");
+        const result = safeCall(
+            () => getCosmosSession("cosmos_test"),
+            null
+        );
 
-            if (result && typeof result === "object") {
-                return result;
-            }
-        } catch (error) {
-            console.warn("Test session read failed:", error);
+        if (result && typeof result === "object") {
+            return result;
         }
     }
 
-    const keys = [
+    const possibleKeys = [
         "cosmos_test",
         "cosmos_test_result",
         "cosmosTestResult",
         "technicalTestResult"
     ];
 
-    for (const key of keys) {
-        const result = readValue(key);
+    for (const key of possibleKeys) {
+        const result = readStoredValue(key);
 
         if (result && typeof result === "object") {
             return result;
@@ -451,17 +423,16 @@ function getSavedTest() {
 }
 
 
-/* =====================================================
+/* =========================================================
    GET TEST PERCENTAGE
-   ===================================================== */
+   ========================================================= */
 
-function getPercentage(test) {
-
+function getTestPercentage(test) {
     if (!test || typeof test !== "object") {
         return 0;
     }
 
-    const fields = [
+    const percentageFields = [
         "percentage",
         "scorePercentage",
         "percent",
@@ -470,15 +441,14 @@ function getPercentage(test) {
         "percentageScore"
     ];
 
-    for (const field of fields) {
-
+    for (const field of percentageFields) {
         const value = test[field];
 
         if (value !== undefined && value !== null && value !== "") {
-            const number = Number(value);
+            const percentage = Number(value);
 
-            if (Number.isFinite(number)) {
-                return Math.max(0, Math.min(100, number));
+            if (Number.isFinite(percentage)) {
+                return Math.max(0, Math.min(100, percentage));
             }
         }
     }
@@ -509,29 +479,61 @@ function getPercentage(test) {
         );
     }
 
+    if (
+        test.score !== undefined &&
+        test.score !== null &&
+        test.score !== ""
+    ) {
+        const numericScore = Number(test.score);
+
+        if (
+            Number.isFinite(numericScore) &&
+            numericScore >= 0 &&
+            numericScore <= 100
+        ) {
+            return numericScore;
+        }
+    }
+
     return 0;
 }
 
 
-/* =====================================================
-   GET SAVED CAREER
-   ===================================================== */
+/* =========================================================
+   PASS VALIDATION — ALL DEPARTMENTS
+   Requires an actual score of at least 60%.
+   ========================================================= */
 
-function getSavedCareer() {
+function hasPassedTechnicalTest(test) {
+    if (!test || typeof test !== "object") {
+        return false;
+    }
 
+    if (test.passed === false || test.passed === "false") {
+        return false;
+    }
+
+    return getTestPercentage(test) >= 60;
+}
+
+
+/* =========================================================
+   GET SAVED CAREER RECOMMENDATION
+   ========================================================= */
+
+function getSavedCareerResult() {
     if (typeof getCosmosSession === "function") {
-        try {
-            const result = getCosmosSession("cosmos_career");
+        const result = safeCall(
+            () => getCosmosSession("cosmos_career"),
+            null
+        );
 
-            if (result && typeof result === "object") {
-                return result;
-            }
-        } catch (error) {
-            console.warn("Career session read failed:", error);
+        if (result && typeof result === "object") {
+            return result;
         }
     }
 
-    const result = readValue("cosmos_career");
+    const result = readStoredValue("cosmos_career");
 
     return result && typeof result === "object"
         ? result
@@ -539,25 +541,37 @@ function getSavedCareer() {
 }
 
 
-/* =====================================================
-   GET SAVED CERTIFICATE
-   ===================================================== */
+/* =========================================================
+   GET STUDENT DEPARTMENT
+   No hard-coded department restriction
+   ========================================================= */
+
+function getStudentDepartment(user) {
+    const profile = readStoredValue("cosmosUser");
+
+    const department =
+        user?.department ||
+        user?.department_name ||
+        user?.departmentName ||
+        user?.field ||
+        user?.course ||
+        profile?.department ||
+        profile?.department_name ||
+        profile?.departmentName ||
+        profile?.field ||
+        profile?.course ||
+        "Not specified";
+
+    return String(department).trim() || "Not specified";
+}
+
+
+/* =========================================================
+   GET EXISTING CERTIFICATE
+   ========================================================= */
 
 function getSavedCertificate() {
-
-    if (typeof getCosmosSession === "function") {
-        try {
-            const result = getCosmosSession("cosmos_certificate");
-
-            if (result && typeof result === "object") {
-                return result;
-            }
-        } catch (error) {
-            console.warn("Certificate session read failed:", error);
-        }
-    }
-
-    const result = readValue("cosmos_certificate");
+    const result = readStoredValue("cosmos_certificate");
 
     return result && typeof result === "object"
         ? result
@@ -565,41 +579,48 @@ function getSavedCertificate() {
 }
 
 
-/* =====================================================
-   DISPLAY MESSAGE
-   ===================================================== */
+/* =========================================================
+   SHOW ELIGIBILITY MESSAGE
+   ========================================================= */
 
-function showMessage(messageText, url, buttonText) {
-
+function showCertificateMessage(messageText, url, buttonText) {
     const loading = document.getElementById("certificateLoading");
     const notEligible = document.getElementById("notEligible");
     const message = document.getElementById("notEligibleMessage");
     const certificateArea = document.getElementById("certificateArea");
-    const link = document.getElementById("nextStepButton");
 
-    if (loading) loading.style.display = "none";
-    if (certificateArea) certificateArea.style.display = "none";
-    if (notEligible) notEligible.style.display = "block";
+    if (loading) {
+        loading.style.display = "none";
+    }
+
+    if (certificateArea) {
+        certificateArea.style.display = "none";
+    }
+
+    if (notEligible) {
+        notEligible.style.display = "block";
+    }
 
     if (message) {
         message.textContent = messageText;
     }
+
+    const link = notEligible?.querySelector("a");
 
     if (link) {
         link.href = url;
         link.textContent = buttonText;
     }
 
-    console.info("COSMOS:", messageText);
+    console.info("COSMOS certificate:", messageText);
 }
 
 
-/* =====================================================
-   SET TEXT
-   ===================================================== */
+/* =========================================================
+   DISPLAY TEXT SAFELY
+   ========================================================= */
 
 function setText(id, value) {
-
     const element = document.getElementById(id);
 
     if (element) {
@@ -608,12 +629,11 @@ function setText(id, value) {
 }
 
 
-/* =====================================================
-   CREATE CERTIFICATE ID
-   ===================================================== */
+/* =========================================================
+   CREATE UNIQUE CERTIFICATE ID
+   ========================================================= */
 
 function createCertificateId(user) {
-
     const username =
         user?.username ||
         user?.email ||
@@ -631,26 +651,26 @@ function createCertificateId(user) {
         .substring(2, 8)
         .toUpperCase();
 
-    return "COSMOS-" + namePart + "-" + randomPart;
+    return `COSMOS-${namePart}-${randomPart}`;
 }
 
 
-/* =====================================================
-   DOWNLOAD CERTIFICATE PDF
-   ===================================================== */
+/* =========================================================
+   DOWNLOAD CERTIFICATE AS PDF
+   Requires html2pdf and a downloadButton element.
+   ========================================================= */
 
 async function downloadCertificate() {
-
     const certificateCard = document.querySelector(".certificate-card");
     const downloadButton = document.getElementById("downloadButton");
 
     if (!certificateCard) {
-        alert("Certificate not found.");
+        alert("The certificate could not be found on this page.");
         return;
     }
 
     if (typeof html2pdf !== "function") {
-        alert("PDF library not loaded. Please refresh the page.");
+        alert("The PDF tool did not load. Check your internet connection and refresh the page.");
         return;
     }
 
@@ -662,13 +682,14 @@ async function downloadCertificate() {
         document.getElementById("certificateNumber")?.textContent.trim() ||
         "Certificate";
 
-    const filename = (
-        "COSMOS-Certificate-" +
-        studentName + "-" +
-        certificateId
-    ).replace(/[^A-Za-z0-9_-]+/g, "-") + ".pdf";
+    const safeName = `${studentName}-${certificateId}`
+        .replace(/[^A-Za-z0-9_-]+/g, "-")
+        .replace(/^-+|-+$/g, "");
 
-    const originalText = downloadButton?.textContent;
+    const filename = `COSMOS-Certificate-${safeName}.pdf`;
+
+    const originalText =
+        downloadButton?.textContent || "Download / Save PDF";
 
     if (downloadButton) {
         downloadButton.disabled = true;
@@ -676,10 +697,8 @@ async function downloadCertificate() {
     }
 
     try {
-
         const options = {
             margin: 6,
-            filename: filename,
             image: {
                 type: "jpeg",
                 quality: 0.98
@@ -687,50 +706,68 @@ async function downloadCertificate() {
             html2canvas: {
                 scale: 2,
                 useCORS: true,
+                allowTaint: false,
                 backgroundColor: "#ffffff"
             },
             jsPDF: {
                 unit: "mm",
                 format: "a4",
                 orientation: "landscape"
+            },
+            pagebreak: {
+                mode: ["avoid-all", "css", "legacy"]
             }
         };
 
-        await html2pdf()
+        const pdfBlob = await html2pdf()
             .set(options)
             .from(certificateCard)
-            .save();
+            .outputPdf("blob");
+
+        if (!(pdfBlob instanceof Blob) || pdfBlob.size === 0) {
+            throw new Error("The PDF file was empty.");
+        }
+
+        const downloadUrl = URL.createObjectURL(pdfBlob);
+        const link = document.createElement("a");
+
+        link.href = downloadUrl;
+        link.download = filename;
+        link.style.display = "none";
+
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        window.setTimeout(() => {
+            URL.revokeObjectURL(downloadUrl);
+        }, 2000);
 
     } catch (error) {
+        console.error("Certificate PDF download failed:", error);
 
-        console.error("PDF download error:", error);
-        alert("Unable to download certificate. Please try again.");
-
+        alert("The PDF could not be created. Refresh the page and try again.");
     } finally {
-
         if (downloadButton) {
             downloadButton.disabled = false;
-            downloadButton.textContent =
-                originalText || "Download Certificate PDF";
+            downloadButton.textContent = originalText;
         }
     }
 }
 
 
-/* =====================================================
+/* =========================================================
    SAVE CERTIFICATE TO SUPABASE
-   ===================================================== */
+   ========================================================= */
 
 async function saveCertificateToDatabase(certificate) {
-
     try {
-
         const user = typeof getCurrentCosmosUser === "function"
-            ? await Promise.resolve(getCurrentCosmosUser())
+            ? getCurrentCosmosUser()
             : null;
 
         if (!user?.id || typeof waitForSupabase !== "function") {
-            console.warn("Supabase certificate save skipped.");
+            console.warn("Certificate database save skipped.");
             return;
         }
 
@@ -759,12 +796,15 @@ async function saveCertificateToDatabase(certificate) {
             );
 
         if (error) {
-            console.warn("Supabase save error:", error.message);
+            console.warn(
+                "Certificate database save failed:",
+                error.message
+            );
         } else {
-            console.log("Certificate saved to Supabase.");
+            console.log("Certificate saved successfully.");
         }
 
     } catch (error) {
-        console.warn("Supabase certificate save failed:", error);
+        console.warn("Certificate database unavailable:", error);
     }
 }
