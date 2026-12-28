@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -8,15 +9,47 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="css/style.css">
+
     <style>
+        #certificateArea {
+            display: none;
+        }
+
+        #certificateLoading {
+            display: block;
+            text-align: center;
+            padding: 30px;
+        }
+
+        #notEligible {
+            display: none;
+        }
+
         @media print {
-            @page { size: A4 landscape; margin: 8mm; }
-            .main-header, .page-hero, .certificate-actions { display: none !important; }
-            * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-            .certificate-card { break-inside: avoid; box-shadow: none; }
+            @page {
+                size: A4 landscape;
+                margin: 8mm;
+            }
+
+            .main-header,
+            .page-hero,
+            .certificate-actions {
+                display: none !important;
+            }
+
+            * {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .certificate-card {
+                break-inside: avoid;
+                box-shadow: none;
+            }
         }
     </style>
 </head>
@@ -26,28 +59,37 @@
 <header class="main-header">
     <a href="dashboard.html" class="brand">
         <div class="brand-symbol">✦</div>
+
         <div class="brand-name">
             <strong>COSMOS</strong>
             <span>CAREER INTELLIGENCE</span>
         </div>
     </a>
 
-    <a href="dashboard.html" class="back-home">← Dashboard</a>
+    <a href="dashboard.html" class="back-home">
+        ← Dashboard
+    </a>
 </header>
 
 <main>
+
     <section class="page-hero certificate-hero">
         <div class="page-hero-content">
+
             <span class="page-label">ACHIEVEMENT</span>
+
             <h1>Your Certificate</h1>
+
             <p>
                 Congratulations on completing the COSMOS
                 technical assessment.
             </p>
+
         </div>
     </section>
 
     <section class="certificate-section">
+
         <div class="certificate-container">
 
             <div class="certificate-loading" id="certificateLoading">
@@ -55,7 +97,9 @@
             </div>
 
             <div class="not-eligible" id="notEligible">
+
                 <div class="result-icon">!</div>
+
                 <h2>Certificate Not Available</h2>
 
                 <p id="notEligibleMessage">
@@ -66,20 +110,30 @@
                 <a href="test.html" class="primary-btn">
                     Take Technical Test →
                 </a>
+
             </div>
 
             <div id="certificateArea">
+
                 <div class="certificate-wrapper">
+
                     <div class="certificate-card">
 
                         <div class="certificate-header">
+
                             <div class="certificate-seal">✦</div>
+
                             <span>COSMOS CAREER INTELLIGENCE</span>
+
                             <h2>Certificate of Achievement</h2>
+
                         </div>
 
                         <div class="certificate-body">
-                            <p>This certificate is proudly presented to</p>
+
+                            <p>
+                                This certificate is proudly presented to
+                            </p>
 
                             <h1 class="certificate-student" id="studentName">
                                 Student Name
@@ -91,21 +145,25 @@
                             </p>
 
                             <div class="certificate-highlight">
+
                                 <span>RECOMMENDED CAREER</span>
+
                                 <strong id="certificateCareer">
-                                    Software Developer
+                                    Career Recommendation
                                 </strong>
+
                             </div>
 
                             <div class="certificate-meta">
+
                                 <div>
                                     <span>Score</span>
-                                    <strong id="certificateScore">0%</strong>
+                                    <strong id="certificateScore">—</strong>
                                 </div>
 
                                 <div>
                                     <span>Certificate ID</span>
-                               <strong id="certificateNumber">—</strong>
+                                    <strong id="certificateNumber">—</strong>
                                 </div>
 
                                 <div>
@@ -117,49 +175,62 @@
                                     <span>Issue Date</span>
                                     <strong id="issueDate">—</strong>
                                 </div>
+
                             </div>
 
                             <div class="certificate-signature">
+
                                 <span>✦</span>
+
                                 <strong>COSMOS</strong>
+
                                 <small>Career Intelligence</small>
+
                             </div>
+
                         </div>
 
                     </div>
+
                 </div>
 
                 <div class="certificate-actions">
-                    <button class="primary-btn" id="printButton" type="button">
+
+                    <button
+                        class="primary-btn"
+                        id="printButton"
+                        type="button">
                         Print Certificate
                     </button>
 
-                    <button class="primary-btn" id="downloadButton" type="button">
+                    <button
+                        class="primary-btn"
+                        id="downloadButton"
+                        type="button">
                         Download PDF
                     </button>
+
                 </div>
+
             </div>
 
         </div>
+
     </section>
+
 </main>
 
+<!-- Supabase configuration -->
 <script src="js/config.js"></script>
+
+<!-- Journey configuration -->
 <script src="js/journey.js"></script>
+
+<!-- PDF library -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.2/html2pdf.bundle.min.js"></script>
-<script src="js/certificate-v2.js"></script>
 
-<script>
-document.addEventListener("DOMContentLoaded", function () {
-    const loading = document.getElementById("certificateLoading");
-    const notEligible = document.getElementById("notEligible");
-    const message = document.getElementById("notEligibleMessage");
-
-    if (loading && notEligible && message) {
-        console.log("COSMOS certificate page loaded.");
-    }
-});
-</script>
+<!-- Certificate JavaScript -->
+<script src="js/certificate.js"></script>
 
 </body>
 </html>
