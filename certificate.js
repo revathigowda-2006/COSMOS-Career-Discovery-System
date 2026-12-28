@@ -1,7 +1,7 @@
 
 /* =====================================================
    COSMOS - CERTIFICATE GENERATION
-   DISCOVER IS NOT REQUIRED
+   DISCOVER REMOVED FROM CERTIFICATE REQUIREMENTS
    ===================================================== */
 
 document.addEventListener("DOMContentLoaded", initializeCertificate);
@@ -76,7 +76,7 @@ async function initializeCertificate() {
 
 
         // REQUIRED STAGES
-        // DISCOVER IS NOT INCLUDED
+        // DISCOVER IS COMPLETELY EXCLUDED
 
         const stages = [
             {
@@ -196,7 +196,7 @@ async function initializeCertificate() {
         };
 
 
-        // DISPLAY CERTIFICATE
+        // DISPLAY CERTIFICATE DETAILS
 
         setText("studentName", studentName);
         setText("certificateDepartment", department);
@@ -214,7 +214,7 @@ async function initializeCertificate() {
         );
 
 
-        // SAVE CERTIFICATE DETAILS
+        // SAVE CERTIFICATE LOCALLY
 
         try {
             localStorage.setItem(
@@ -242,7 +242,7 @@ async function initializeCertificate() {
                 completeJourneyStep("certificate");
             }
 
-            // Preserve certificate details if another function overwrites the key.
+            // Preserve certificate details.
             localStorage.setItem(
                 "cosmos_certificate",
                 JSON.stringify(certificate)
@@ -273,7 +273,7 @@ async function initializeCertificate() {
         }
 
 
-        // DISPLAY CERTIFICATE
+        // SHOW CERTIFICATE
 
         loading.style.display = "none";
         notEligible.style.display = "none";
@@ -361,7 +361,8 @@ function isDone(value) {
 
 
 /* =====================================================
-   CHECK JOURNEY STAGES
+   CHECK REQUIRED JOURNEY STAGES
+   DISCOVER IS NOT CHECKED
    ===================================================== */
 
 function isStageDone(key, journey, test, career) {
