@@ -1,193 +1,182 @@
-```html
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>COSMOS - Resume Builder</title>
+    <title>Resume Builder | COSMOS</title>
 
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/resume-builder.css">
+
+    <style>
+        .resume-preview-header {
+            background: #eaf4f7;
+            padding: 25px;
+            border-radius: 10px;
+        }
+    </style>
 </head>
 
 <body class="resume-builder-page">
 
 <header class="main-header">
-    <div class="container">
-        <a href="dashboard.html" class="logo">COSMOS</a>
-        <a href="dashboard.html" class="nav-link">Dashboard</a>
-    </div>
+    <a href="dashboard.html" class="brand">
+        <div class="brand-symbol">✦</div>
+        <div class="brand-name">
+            <strong>COSMOS</strong>
+            <span>CAREER INTELLIGENCE</span>
+        </div>
+    </a>
+
+    <a href="dashboard.html" class="back-home">← Dashboard</a>
 </header>
 
 <main class="builder-layout">
 
     <section class="builder-intro">
-        <p>RESUME BUILDER</p>
+        <span class="page-label">RESUME BUILDER</span>
         <h1>Create Your Professional Resume</h1>
-        <p>
-            Enter your personal, educational and professional details
-            to create your resume.
-        </p>
+        <p>Enter your details to create your professional resume.</p>
+        <p id="builderMessage" class="builder-message" role="status"></p>
     </section>
 
-    <form id="resumeForm" class="builder-panel">
+    <div class="builder-columns">
 
-        <h2>Personal Details</h2>
+        <section class="builder-panel" aria-labelledby="detailsTitle">
 
-        <div class="form-group">
-            <label for="resumeName">Full Name</label>
-            <input class="form-control" type="text"
-                   id="resumeName" name="name">
-        </div>
+            <h2 id="detailsTitle">Your Details</h2>
 
-        <div class="form-group">
-            <label for="email">Email</label>
-            <input class="form-control" type="email"
-                   id="email" name="email">
-        </div>
+            <label>Full Name
+                <input id="fullName" type="text">
+            </label>
 
-        <div class="form-group">
-            <label for="phone">Phone Number</label>
-            <input class="form-control" type="tel"
-                   id="phone" name="phone">
-        </div>
+            <label>Career Title
+                <input id="headline" type="text">
+            </label>
 
-        <div class="form-group">
-            <label for="location">Location</label>
-            <input class="form-control" type="text"
-                   id="location" name="location">
-        </div>
+            <div class="builder-two-columns">
 
-        <div class="form-group">
-            <label for="headline">Career Title</label>
-            <input class="form-control" type="text"
-                   id="headline" name="headline">
-        </div>
+                <label>Email
+                    <input id="email" type="email">
+                </label>
 
-        <h2>Professional Summary</h2>
+                <label>Phone
+                    <input id="phone" type="tel">
+                </label>
 
-        <div class="form-group">
-            <label for="summary">Professional Summary</label>
-            <textarea class="form-control" id="summary"
-                      name="summary" rows="4"></textarea>
-        </div>
+            </div>
 
-        <h2>Education Details</h2>
+            <label>Location
+                <input id="location" type="text">
+            </label>
 
-        <div class="form-group">
-            <label for="course">Course / Department</label>
-            <input class="form-control" type="text"
-                   id="course" name="course">
-        </div>
+            <label>Professional Summary
+                <textarea id="summary" rows="4"></textarea>
+            </label>
 
-        <div class="form-group">
-            <label for="college">College Name</label>
-            <input class="form-control" type="text"
-                   id="college" name="college">
-        </div>
+            <label>Education
+                <textarea id="education" rows="3"></textarea>
+            </label>
 
-        <div class="form-group">
-            <label for="year">Current Year / Graduation Year</label>
-            <input class="form-control" type="text"
-                   id="year" name="year">
-        </div>
+            <label>Skills
+                <textarea id="skills" rows="3"></textarea>
+            </label>
 
-        <div class="form-group">
-            <label for="grade">Grade / Percentage</label>
-            <input class="form-control" type="text"
-                   id="grade" name="grade">
-        </div>
+            <label>Work Experience
+                <textarea id="experience" rows="4"></textarea>
+            </label>
 
-        <h2>Skills</h2>
+            <label>Projects
+                <textarea id="projects" rows="4"></textarea>
+            </label>
 
-        <div class="form-group">
-            <label for="skills">Technical Skills</label>
-            <textarea class="form-control" id="skills"
-                      name="skills" rows="3"></textarea>
-        </div>
+            <label>Certifications
+                <textarea id="certifications" rows="3"></textarea>
+            </label>
 
-        <div class="form-group">
-            <label for="softSkills">Soft Skills</label>
-            <textarea class="form-control" id="softSkills"
-                      name="softSkills" rows="3"></textarea>
-        </div>
+            <label>Signature Name
+                <input id="signatureName" type="text">
+            </label>
 
-        <h2>Work Experience</h2>
+            <button
+                id="downloadResumeButton"
+                class="primary-btn full-btn"
+                type="button">
+                Download Resume PDF
+            </button>
 
-        <div class="form-group">
-            <label for="company">Company Name</label>
-            <input class="form-control" type="text"
-                   id="company" name="company">
-        </div>
+            <button
+                id="linkedinJobsButton"
+                class="secondary-btn full-btn"
+                type="button">
+                Find Jobs on LinkedIn
+            </button>
 
-        <div class="form-group">
-            <label for="role">Job Role</label>
-            <input class="form-control" type="text"
-                   id="role" name="role">
-        </div>
+        </section>
 
-        <div class="form-group">
-            <label for="duration">Duration</label>
-            <input class="form-control" type="text"
-                   id="duration" name="duration">
-        </div>
+        <section class="resume-preview-wrap" aria-label="Resume Preview">
 
-        <h2>Projects</h2>
+            <article id="resumePreview" class="resume-preview">
 
-        <div class="form-group">
-            <label for="projectTitle">Project Title</label>
-            <input class="form-control" type="text"
-                   id="projectTitle" name="projectTitle">
-        </div>
+                <header class="resume-preview-header">
+                    <h1 id="previewName"></h1>
+                    <p id="previewHeadline" class="preview-headline"></p>
+                    <p id="previewContact" class="preview-contact"></p>
+                </header>
 
-        <div class="form-group">
-            <label for="technology">Technologies Used</label>
-            <input class="form-control" type="text"
-                   id="technology" name="technology">
-        </div>
+                <section id="summarySection" class="preview-section">
+                    <h2>Professional Summary</h2>
+                    <p id="previewSummary"></p>
+                </section>
 
-        <div class="form-group">
-            <label for="projectDescription">Project Description</label>
-            <textarea class="form-control" id="projectDescription"
-                      name="projectDescription" rows="4"></textarea>
-        </div>
+                <section id="educationSection" class="preview-section">
+                    <h2>Education</h2>
+                    <p id="previewEducation"></p>
+                </section>
 
-        <h2>Certifications</h2>
+                <section id="skillsSection" class="preview-section">
+                    <h2>Skills</h2>
+                    <div id="previewSkills" class="preview-skills"></div>
+                </section>
 
-        <div class="form-group">
-            <label for="certificate">Certifications</label>
-            <textarea class="form-control" id="certificate"
-                      name="certificate" rows="3"></textarea>
-        </div>
+                <section id="experienceSection" class="preview-section">
+                    <h2>Work Experience</h2>
+                    <p id="previewExperience"></p>
+                </section>
 
-        <h2>Signature</h2>
+                <section id="projectsSection" class="preview-section">
+                    <h2>Projects</h2>
+                    <p id="previewProjects"></p>
+                </section>
 
-        <div class="form-group">
-            <label for="signatureName">Signature Name</label>
-            <input class="form-control" type="text"
-                   id="signatureName" name="signatureName">
-        </div>
+                <section id="certificationsSection" class="preview-section">
+                    <h2>Certifications</h2>
+                    <p id="previewCertifications"></p>
+                </section>
 
-        <div id="builderMessage" class="form-message" role="status"></div>
+                <section
+                    id="signatureSection"
+                    class="preview-section signature-section">
 
-        <button type="button" id="downloadResumeButton"
-                class="primary-btn full-btn">
-            Download Resume PDF
-        </button>
+                    <p>Signature</p>
+                    <div class="signature-line"></div>
+                    <strong id="previewSignature"></strong>
 
-        <button type="button" id="linkedinJobsButton"
-                class="secondary-btn full-btn">
-            Find Jobs on LinkedIn
-        </button>
+                </section>
 
-    </form>
+            </article>
+
+        </section>
+
+    </div>
 
 </main>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/config.js"></script>
 <script src="js/resume-builder.js"></script>
 
 </body>
 </html>
-```
