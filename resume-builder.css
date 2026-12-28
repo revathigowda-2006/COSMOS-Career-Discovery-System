@@ -269,3 +269,17 @@
         page-break-inside: auto !important;
     }
 }
+/* Completely blank resume preview */
+
+.resume-preview {
+    background: #ffffff;
+    min-height: 700px;
+    padding: 42px 46px;
+    border: 1px solid #dfe4ee;
+    border-radius: 18px;
+    box-shadow: 0 12px 32px rgba(21, 34, 58, .08);
+}
+
+.resume-preview:empty::before {
+    content: none;
+}
